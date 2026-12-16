@@ -90,9 +90,12 @@ local function swing(r: BasePart)
 			local a = (elapsed - startup) / linger
 			origin = origin or r.CFrame
 			if weapon.id == "Cymbals" then
+				-- Match the server: the wave is clipped to the swing's reach, so it never reaches
+				-- past the weapon or behind the attacker.
+				local ripple = math.min(W.waveRadius, reach / 2)
 				arc.Shape = Enum.PartType.Cylinder
-				arc.Size = Vector3.new(0.4, W.waveRadius * 2, W.waveRadius * 2)
-				arc.CFrame = (origin :: CFrame) * CFrame.new(0, 0, -reach / 2) * CFrame.Angles(0, 0, math.pi / 2)
+				arc.Size = Vector3.new(0.4, ripple * 2, ripple * 2)
+				arc.CFrame = (origin :: CFrame) * CFrame.new(0, 0, -ripple) * CFrame.Angles(0, 0, math.pi / 2)
 			elseif weapon.id == "BoxFan" or weapon.id == "Hose" then
 				arc.Size = Vector3.new(if weapon.id == "BoxFan" then 2 + a * 7 else 1, 2, reach)
 				arc.CFrame = (origin :: CFrame) * CFrame.new(0, 0, -reach * (0.5 + a))

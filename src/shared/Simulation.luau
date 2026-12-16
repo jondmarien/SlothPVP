@@ -1,6 +1,7 @@
 --!strict
 local S = require(script.Parent)
 local Tuning = require(script.Parent.Config.Tuning)
+local Motion = require(script.Parent.Motion)
 local T = S.Tuning
 local Sim = {}
 local M, R, W = T.Movement, T.Roll, T.Weapon
@@ -22,6 +23,33 @@ end
 function Sim.unit(v: Vector3): Vector3
 	local f = Sim.flat(v)
 	return if f.Magnitude > 0.001 then f.Unit else -Vector3.zAxis
+end
+-- The A/B flag for juking feel. Workspace attributes replicate from the server, so the server and
+-- every client resolve the same value; an absent attribute falls back to Config.Tuning.Movement.
+function Sim.jukeInertia(): boolean
+	local override = workspace:GetAttribute(M.jukeInertiaAttribute)
+	return if typeof(override) == "boolean" then override else M.jukeInertia
+end
+function Sim.feel(): Motion.Feel
+	return {
+		acceleration = M.acceleration,
+		deceleration = M.deceleration,
+		turnSpeedDegrees = M.turnSpeedDegrees,
+		snapTurnSpeedDegrees = M.snapTurnSpeedDegrees,
+		inertia = Sim.jukeInertia(),
+	}
+end
+-- Facing setup for the chosen mode: rigid snaps to the target CFrame, otherwise the turn rate in
+-- turnSpeedDegrees applies. Called every step, so flipping the attribute takes effect immediately.
+function Sim.applyFacing(b: Body, feel: Motion.Feel?)
+	local rate, rigid = Motion.facing(feel or Sim.feel())
+	if b.face.RigidityEnabled ~= rigid then
+		b.face.RigidityEnabled = rigid
+	end
+	local radians = math.rad(rate)
+	if b.face.MaxAngularVelocity ~= radians then
+		b.face.MaxAngularVelocity = radians
+	end
 end
 function Sim.reset(b: Body, pose: CFrame, lock: number, active: boolean, style: string, weapon: string)
 	local r = b.root
@@ -75,6 +103,7 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 		return
 	end
 	local w = S.Weapons[r:GetAttribute("Weapon")]
+	local feel = Sim.feel()
 	local canAct = r:GetAttribute("Playing") and now >= r:GetAttribute("LockUntil")
 	local startRoll = canAct and roll and not r:GetAttribute("RollHeld")
 	local startAttack = canAct and attack and not r:GetAttribute("AttackHeld")
@@ -82,6 +111,7 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 	r:SetAttribute("AttackHeld", attack)
 	b.hum.AutoRotate = controller ~= nil
 	b.face.Enabled = controller == nil
+	Sim.applyFacing(b, feel)
 	if now < r:GetAttribute("LockUntil") then
 		b.drive.Enabled = true
 		r.CFrame = r:GetAttribute("SpawnPose")
@@ -136,12 +166,15 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 			speed *= M.exhaustedSpeedMultiplier
 		end
 		if controller then
+			local turn, _ = Motion.facing(feel)
+			local accelTime, decelTime = Motion.rampTimes(speed, feel)
 			controller.BaseMoveSpeed = speed
-			controller.BaseTurnSpeed = math.rad(M.turnSpeedDegrees)
+			controller.BaseTurnSpeed = math.rad(turn)
 			local ground = controller:FindFirstChildOfClass("GroundController")
 			if ground then
-				ground.AccelerationTime = speed / M.acceleration
-				ground.DecelerationTime = speed / M.deceleration
+				-- With jukeInertia off, zero ramp times make CCL reach the target speed immediately.
+				ground.AccelerationTime = accelTime
+				ground.DecelerationTime = decelTime
 			end
 		end
 		local target = if moving then dir * speed * math.min(input.Magnitude, 1) else Vector3.zero
@@ -155,9 +188,7 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 			end
 			r:SetAttribute("RollUntil", 0)
 		end
-		local diff = target - prior
-		local change = (if moving then M.acceleration else M.deceleration) * dt
-		velocity = if diff.Magnitude <= change then target else prior + diff.Unit * change
+		velocity = Motion.ramp(prior, target, moving, feel, dt)
 	end
 	if not pushed and (moving or now < r:GetAttribute("RollUntil")) then
 		b.face.CFrame = CFrame.lookAt(Vector3.zero, dir)

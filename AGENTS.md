@@ -2,7 +2,7 @@
 
 Rules for Codex (and any other coding agent) working on this Roblox project for Jon.
 
-SlothPVP is a movement-based knockback PvP arena game: 6 Movement Styles, 5 Weapons, Sin modes on circular stages,
+SlothPVP is a movement-based knockback PvP arena game: 6 Movement Styles, 6 Weapons, Sin modes on circular stages,
 6 one-minute rounds from 6 PM dusk to 12 AM midnight (rounds 4-6 are Demon Time). Milestone briefs live in `docs/`.
 
 ## Standing note: art style (applies to every milestone brief and prompt)

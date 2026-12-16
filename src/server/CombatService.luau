@@ -26,6 +26,10 @@ return function(b: Modules.Body, target: Modules.Body): boolean
 	local facing = Sim.unit(r.CFrame.LookVector)
 	local origin = r.Position
 	local range = W.reach[w.reach]
+	-- Captured when the clap fires, so a delayed wave can still be clipped to the swing that
+	-- created it. The attacker may have moved or turned by the time the wave is re-checked.
+	local waveFrom = origin
+	local waveFacing = facing
 	local parts
 	if direct then
 		r:SetAttribute("StrikeAt", 0)
@@ -34,11 +38,17 @@ return function(b: Modules.Body, target: Modules.Body): boolean
 		parts = workspace:GetPartBoundsInBox(box, Vector3.new(range * 2, range * 2, range), params)
 		if w.lingerSeconds then
 			r:SetAttribute("WaveOrigin", mid)
+			r:SetAttribute("WaveFrom", origin)
+			r:SetAttribute("WaveFacing", facing)
 			r:SetAttribute("WaveUntil", now + w.lingerSeconds)
 			r:SetAttribute("WaveNext", now + W.waveInterval)
 		end
 	else
 		origin = r:GetAttribute("WaveOrigin")
+		local storedFrom = r:GetAttribute("WaveFrom")
+		local storedFacing = r:GetAttribute("WaveFacing")
+		waveFrom = if typeof(storedFrom) == "Vector3" then storedFrom else origin
+		waveFacing = if typeof(storedFacing) == "Vector3" then Sim.unit(storedFacing) else facing
 		range = W.waveRadius
 		parts = workspace:GetPartBoundsInRadius(origin, range, params)
 		r:SetAttribute("WaveNext", now + W.waveInterval)
@@ -48,6 +58,17 @@ return function(b: Modules.Body, target: Modules.Body): boolean
 	local delta = v.Position - origin
 	if #parts == 0 or delta.Magnitude > range or now < v:GetAttribute("LockUntil") then
 		return false
+	end
+	if wave and not direct then
+		-- The disjointed wave stays inside the clap that made it: no reach beyond the weapon and
+		-- nothing behind the attacker. Without this a Low-reach Cymbals would out-reach itself.
+		local from = Sim.flat(v.Position - waveFrom)
+		if from.Magnitude > W.reach[w.reach] then
+			return false
+		end
+		if from.Magnitude > 0.01 and from.Unit:Dot(waveFacing) < math.cos(math.rad(W.arcDegrees[w.arc] / 2)) then
+			return false
+		end
 	end
 	local dir = if Sim.flat(delta).Magnitude < 0.01 then facing else Sim.unit(delta)
 	if direct and dir:Dot(facing) < math.cos(math.rad(W.arcDegrees[w.arc] / 2)) - 0.0001 then

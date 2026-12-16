@@ -19,18 +19,20 @@ local function ping(speed: number)
 	player.TimePosition = 0
 	player:Play()
 end
-return function(round: number, phase: string, trap: string)
+-- `sloth` is true only when the match is drawn after six rounds and Sloth decides it. Midnight is
+-- reserved for that case; otherwise the clock stops at the final round's hour.
+return function(round: number, phase: string, trap: string, sloth: boolean?)
 	if trap == "WARNING" and lastTrap ~= trap then
 		ping(1.4)
 	end
 	lastTrap = trap
-	local index = if phase == "Result" then M.rounds + 1 else round
+	local midnight = phase == "Result" and sloth == true
+	local index = if midnight then M.rounds + 1 else math.clamp(round, 1, M.rounds)
 	if index == last then
 		return
 	end
 	last = index
 	local duration = TweenInfo.new(M.atmosphereTweenSeconds)
-	local midnight = index > M.rounds
 	local clock = if midnight then 24 + M.endClockTime else M.clockTimes[math.max(index, 1)]
 	Tween
 		:Create(Lighting, duration, { ClockTime = clock, Ambient = C.sky[math.max(index, 1)].Color:Lerp(C.slate, 0.6) })

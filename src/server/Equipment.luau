@@ -71,13 +71,22 @@ local function equip(character: Model, style: string, weapon: string)
 			piece(root, style, v(1.1, 0.8, 1.35), v(i * 1.24, 0.64, 0), tint, ball)
 		end
 	end
-	local length = if weapon == "StopSign" or weapon == "FeatherDuster" then 4 else 1.45
+	local length = if weapon == "StopSign" or weapon == "FeatherDuster"
+		then 4
+		elseif weapon == "Scissors" then 3
+		else 1.45
 	piece(hand, weapon, v(0.22, 0.22, length), v(0, 0, -length / 2), C.ink)
 	if weapon == "StopSign" then
 		for i = 0, 1 do
 			piece(hand, "Sign", v(1.85, 1.85, 0.18), v(0, 0, -4), C.coral, nil, CFrame.Angles(0, 0, i * math.pi / 4))
 		end
 		piece(hand, "Stripe", v(1.6, 0.4, 0.25), v(0, 0, -4), C.cream)
+	elseif weapon == "Scissors" then
+		-- Two long blades crossed in an X, with a finger ring behind each.
+		for _, i in { -1, 1 } do
+			piece(hand, "Blade", v(0.14, 0.62, 4.2), v(i * 0.16, 0, -3.1), C.cream, nil, CFrame.Angles(0, i * 0.1, 0))
+			piece(hand, "Ring", v(0.16, 0.9, 0.9), v(i * 0.42, 0, 0.5), C.gold, disc, CFrame.Angles(0, math.pi / 2, 0))
+		end
 	elseif weapon == "Cymbals" then
 		for _, i in { -1, 1 } do
 			piece(hand, "Brass", v(0.16, 2, 2), v(i * 0.45, 0, -1), C.gold, disc)
@@ -99,7 +108,7 @@ local function equip(character: Model, style: string, weapon: string)
 		for i = 0, 2 do
 			piece(hand, "Blade", v(1.8, 0.26, 0.8), v(0, 0, -1), C.ink, nil, CFrame.Angles(0, 0, i * math.pi / 3))
 		end
-	else
+	elseif weapon == "Hose" then
 		piece(hand, "Nozzle", v(2, 0.68, 0.68), v(0, 0, -1.25), C.gold, disc, CFrame.Angles(0, math.pi / 2, 0))
 		piece(hand, "Grip", v(0.48, 1, 0.5), v(0, -0.5, -0.55), C.mint)
 	end
