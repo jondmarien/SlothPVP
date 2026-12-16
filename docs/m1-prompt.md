@@ -22,6 +22,7 @@ Project: `E:\Roblox Games\SlothPVP\` (Rojo project, branch `milestone-1`). The s
 6. **Before big live-Studio changes, ask Jon to save a Studio version first.**
 7. Do **not** publish the place, change monetization, create GitHub repos, push, or **`git commit`**. Leave your changes uncommitted for review.
 8. Do not touch `E:\Roblox Games\RobloxVS\` or its Rojo server (port 34872). SlothPVP's Rojo port is **34873**.
+9. **The friend's design doc is the source of truth** for gameplay (Styles, Weapons, stages, modes, the 6-round match, ring-outs). This brief only fills gaps the doc leaves open (see section 5); if anything here conflicts with the doc, follow the doc and flag the conflict in your summary.
 
 ## 1. Scope
 
@@ -40,7 +41,7 @@ Project: `E:\Roblox Games\SlothPVP\` (Rojo project, branch `milestone-1`). The s
 - Loser-picks mode vote UI (every round is Greed in M1).
 - Sloth tiebreaker screen (you may track the stats; no screen).
 - 2v2 / 3v3 and extra pads.
-- Sin Tokens, daily quests, cosmetics shop, monetization of any kind.
+- Sin Tokens (**our proposal, not in the design doc**), daily quests, cosmetics shop, monetization of any kind.
 - The undefined "Taser" weapon.
 
 ## 2. Existing scaffold
