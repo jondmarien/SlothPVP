@@ -4,5 +4,8 @@
 -- (sent with Remotes.LoadoutSelect; the server validates and applies it).
 
 -- TODO: build HUD from Remotes.RoundState and Remotes.SyncStats.
+-- TODO: touch buttons for Roll and Attack (GuiButtons), linked from the TouchBinding.UIButton of
+--       ReplicatedStorage.Inputs.PlayContext.Roll / Attack (Input Action System); keep them clear of the
+--       default touch thumbstick and jump button.
 -- TODO: Loadout UI with Style and Weapon pickers; scale for mobile, console and PC.
 -- TODO: later milestones: loser-pick mode vote (Remotes.VoteMode) and Sloth tiebreaker screen.

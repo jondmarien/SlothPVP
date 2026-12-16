@@ -29,6 +29,8 @@ SlothPVP is a movement-based knockback PvP arena game: 6 Movement Styles, 5 Weap
 - DataStores (later milestones): write with `UpdateAsync`, retry with backoff, and use session locking. Handle `BindToClose`.
 - Write StreamingEnabled-aware code: instances in Workspace may stream in/out on the client.
 - Support PC, mobile, and console input and UI.
+- **Input: use the Input Action System** (`InputContext` > `InputAction` > `InputBinding` in `ReplicatedStorage.Inputs`, one binding each for keyboard/mouse, gamepad and touch). Do not use `ContextActionService` (being sunset) or `UserInputService.InputBegan` for gameplay actions. `InputAction:Fire()` is deprecated; use `InputBinding:Fire()` on a `Scriptable` binding instead.
+- Attach Style props and Weapon models to the avatar with welds/`RigidConstraint`; **do not edit `Motor6D` `C0`/`C1`** (R15 moves to `AnimationConstraint` joints on Feb 18, 2027).
 - Rojo file naming: `*.server.luau` = Script, `*.client.luau` = LocalScript, other `*.luau` = ModuleScript; `init*.luau` turns its folder into that script.
 
 ## Docs

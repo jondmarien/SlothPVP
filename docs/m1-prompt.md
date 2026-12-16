@@ -54,34 +54,57 @@ You may add remotes to `default.project.json` if needed (document why). `SyncSta
 
 ## 3. Docs-verified technical decisions
 
-Checked against the live create.roblox.com docs on 2026-12-15. Re-verify with `rbx-docs-search` while implementing.
+Checked against the live create.roblox.com docs on 2026-12-15 and updated the same evening against the Sloth PvP research report. Re-verify with `rbx-docs-search` while implementing.
 
-### 3.1 Movement: keep Humanoid + LinearVelocity (Plane) + AlignOrientation
-- **Decision:** keep the default **Humanoid** character (so players keep their own avatar, animations, and jump), and drive horizontal motion with a client-created **`LinearVelocity`** in **`Enum.VelocityConstraintMode.Plane`** (controls the horizontal plane and leaves vertical velocity to gravity/jump), plus an **`AlignOrientation`** (OneAttachment mode) for facing, with limited turn rate for turn inertia. Set `Humanoid.AutoRotate = false` while the controller owns facing.
-- **Why not ControllerManager / GroundController:** both are current, non-deprecated classes, and `GroundController.AccelerationTime` / `DecelerationTime` / `TurnSpeedFactor` fit the design. But the supported, documented way to use them is the **Character Controller Library (CCL / AvatarAbilities)**, which the docs still mark **"currently in beta"** (opt-in via Studio Beta Features + Avatar Settings). M1 should not depend on a beta that can change.
+**Release status (important):**
+- **Server Authority is fully released** (Jul 9, 2026): [Full Release post](https://devforum.roblox.com/t/full-release-ship-fair-and-competitive-games-with-server-authority/4727993); Roblox's best-practices list marks it "stable" ([best-practices.json](https://create.roblox.com/docs/best-practices.json)).
+- **The Character Controller Library (CCL) is fully released** (Apr 8, 2026): [Full Release post](https://devforum.roblox.com/t/full-release-the-future-of-character-movement-character-controller-library/4565267); best-practices.json marks it "stable".
+- **The Input Action System (IAS) is fully released** (Jun 11, 2026): [Full Release post](https://devforum.roblox.com/t/full-release-input-action-system-ias-newly-converted-player-scripts/4678416).
+- Some guide pages still say "beta": the [CCL guide](https://create.roblox.com/docs/characters/character-controller-library) and [custom abilities page](https://create.roblox.com/docs/characters/character-controller-library/custom-abilities) still say "The CCL is currently in beta", and the Apr 8 CCL post still calls Server Authority a beta. Treat the Full Release posts and best-practices.json as current. The **CCL Custom Ability API is still Studio beta**.
+
+### 3.0 M1 checkpoint (days 1-2): Server Authority vs client-owned fallback
+Before building the rest of M1, run a 1-2 day spike on a throwaway branch and record the decision in `docs/m1-netcode-decision.md`.
+
+- **Option A: Server Authority (preferred if the spike passes).**
+  - `Workspace.AuthorityMode = Server`, which automatically enables NextGenerationReplication, `PlayerScriptsUseInputActionSystem`, Deferred signal behaviour, fixed simulation and StreamingEnabled. Jon sets this in Studio Properties; **ask Jon to save a Studio version first**.
+  - Combat lives in a `ReplicatedStorage` ModuleScript required by both a server Script and a client LocalScript, bound with `RunService:BindToSimulation()`. The **server computes hitboxes (`GetPartBoundsInBox`) and applies knockback (`ApplyImpulse` / `AssemblyLinearVelocity`)** inside the simulation; the attacker's client predicts its own swing and rolls back on misprediction.
+  - **Input comes from InputActions** (`InputAction:GetState()`, `Pressed`) read inside the simulation, instead of `SwingRequest` / `RollRequest`. There is **no `KnockbackImpulse` remote**.
+  - Keep simulation state (stamina, cooldowns, immobility timers) in attributes on predicted instances, written only inside bound functions. Don't `Destroy` instances inside bound functions; clean up in `PostSimulation`. Use `time()` in simulation code.
+  - Weapons are welded Models, not Tools (the Server Authority guide still says Tools "aren't fully supported", while the Jul 9 post says they are; welded models work either way).
+  - Spike checks at **150 ms simulated latency** (Studio network simulation): swing -> knockback feels instant for the attacker; the victim sees a readable hit; a client that ignores knockback or edits speed gains nothing; rolls feel responsive.
+- **Option B: client-owned characters, validate-then-notify (fallback).** The previous M1 plan, kept in 3.3. Use it only if Option A fails the spike (e.g. unacceptable misprediction feel, CCL/bot incompatibility, or Studio issues). Record why.
+- Report the decision to Jon before continuing. Don't change `default.project.json` remotes until the decision is made (`SwingRequest`, `RollRequest`, `KnockbackImpulse` stay for Option B).
+
+### 3.1 Movement: Character Controller Library (preferred) vs Humanoid + LinearVelocity (fallback)
+- **Preferred: the Character Controller Library** (AvatarAbilities on `ControllerManager`), now full release and recommended by Roblox for new projects. Tune speed, acceleration and turn feel per Style through ability attributes (`AvatarAbilities.getAbilityConfigurationForCharacter()`) and controller properties (`GroundController.AccelerationTime` / `DecelerationTime` / `TurnSpeedFactor`, `ControllerManager.BaseMoveSpeed` / `BaseTurnSpeed`). It works with Server Authority (ability state is restored on rollback).
+  - Enabling it is a Studio setting Jon does himself: save the place, then Avatar Settings > Movement > Character Controller Library. Ask Jon before relying on it.
+  - Expect different feel from Humanoid (air momentum, ground friction); legacy feel is configurable.
+  - **Caveat:** a native custom **Roll** ability needs the **Custom Ability API, which is still Studio beta**. Unless Jon opts into that beta, implement Roll as a deterministic impulse/velocity override in a shared module (bound with `BindToSimulation` under Server Authority), not as a CCL custom ability.
+  - **Caveat:** check that the practice **bot** (an NPC rig) works with the CCL; the Apr 8 post listed NPC support as "coming soon". If it doesn't, drive the bot with Humanoid.
+- **Fallback: keep Humanoid + `LinearVelocity` (Plane) + `AlignOrientation`.** Keep the default **Humanoid** character (players keep their own avatar, animations, and jump), and drive horizontal motion with a client-created **`LinearVelocity`** in **`Enum.VelocityConstraintMode.Plane`** (controls the horizontal plane and leaves vertical velocity to gravity/jump), plus an **`AlignOrientation`** (OneAttachment mode) for facing, with limited turn rate for turn inertia. Set `Humanoid.AutoRotate = false` while the controller owns facing. Humanoid is not deprecated.
+- Decide CCL vs fallback in the 3.0 checkpoint and record it.
 - **Why not raw Humanoid movement:** the default Humanoid snaps to speed, which kills juking feel.
-- Tune acceleration (`Tuning.Movement.acceleration`), deceleration, and `turnSpeedDegrees` from Config. Ramp current velocity toward the input direction's target velocity each frame (`RunService` step), rather than setting it instantly.
-- Constraints run on the client because **each player's client owns its character's physics** (see 3.3).
+- Tune acceleration (`Tuning.Movement.acceleration`), deceleration, and `turnSpeedDegrees` from Config. Ramp current velocity toward the input direction's target velocity each frame, rather than setting it instantly.
+- In the fallback, constraints run on the client because **each player's client owns its character's physics** (see 3.3).
 - Do **not** use the deprecated **BodyVelocity / BodyGyro / BodyPosition / BodyForce** body movers.
-- Revisit CCL in a later milestone if it leaves beta.
-- Docs: [LinearVelocity](https://create.roblox.com/docs/reference/engine/classes/LinearVelocity), [AlignOrientation](https://create.roblox.com/docs/reference/engine/classes/AlignOrientation), [Mover constraints](https://create.roblox.com/docs/physics/mover-constraints), [ControllerManager](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [GroundController](https://create.roblox.com/docs/reference/engine/classes/GroundController), [CCL (beta)](https://create.roblox.com/docs/characters/character-controller-library).
+- Docs: [LinearVelocity](https://create.roblox.com/docs/reference/engine/classes/LinearVelocity), [AlignOrientation](https://create.roblox.com/docs/reference/engine/classes/AlignOrientation), [Mover constraints](https://create.roblox.com/docs/physics/mover-constraints), [ControllerManager](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [GroundController](https://create.roblox.com/docs/reference/engine/classes/GroundController), [CCL](https://create.roblox.com/docs/characters/character-controller-library).
 
 ### 3.2 Melee hitboxes: spatial queries, never `.Touched`
-- Use `workspace:GetPartBoundsInBox(cframe, size, overlapParams)` for swing boxes and `workspace:GetPartBoundsInRadius(position, radius, overlapParams)` for the Cymbals lingering soundwave, with an **`OverlapParams`** whose `IncludeInstances`/`FilterDescendantsInstances` limits results to fighter characters. Note these queries test parts' **bounding boxes**, so refine candidates with a distance + angle (arc) check against the attacker's facing.
+- Use `workspace:GetPartBoundsInBox(cframe, size, overlapParams)` for swing boxes and `workspace:GetPartBoundsInRadius(position, radius, overlapParams)` for the Cymbals lingering soundwave, with an **`OverlapParams`** whose **`IncludeInstances`** (e.g. the fighters' characters / a Fighters folder) and **`ExcludeInstances`** (the attacker, the arena) limit results to fighter characters. `FilterDescendantsInstances`, `FilterType` and `AddToFilter` are **superseded** by `ExcludeInstances`/`IncludeInstances`; don't use them. Reuse one `OverlapParams` per weapon. Note these queries test parts' **bounding boxes**, so refine candidates with a distance + angle (arc) check against the attacker's facing, de-duplicate by character, and allow one hit per victim per swing.
 - **Never use `BasePart.Touched` for attacks.** The network-ownership docs warn that Touched events are tied to network ownership and a client can fire them for parts it owns.
 - Docs: [WorldRoot](https://create.roblox.com/docs/reference/engine/classes/WorldRoot), [OverlapParams](https://create.roblox.com/docs/reference/engine/datatypes/OverlapParams), [Network ownership](https://create.roblox.com/docs/physics/network-ownership).
 
-### 3.3 Knockback: instant on the victim's client, validated by the server
-- Player characters are simulated by their owning client, so a server-applied impulse arrives late and fights client physics.
-- Flow:
+### 3.3 Knockback: Server Authority (Option A) or fallback validate-then-notify (Option B)
+- **Option A (Server Authority):** see 3.0. The server decides hits and applies knockback inside `BindToSimulation`; clients predict and reconcile. No `SwingRequest`, `RollRequest` or `KnockbackImpulse`.
+- **Option B (fallback):** player characters are simulated by their owning client, so a server-applied impulse arrives late and fights client physics.
+- Fallback flow:
   1. Client plays the swing locally and fires `SwingRequest` (no hit data; at most the aim direction).
   2. **Server validates**: player is in an active round, not immobilised, not mid-cooldown/reload; weapon matches the server-side loadout; rate limit.
   3. After the weapon's startup/windup, the **server** runs the spatial query at the attacker's **server-seen** position/facing, applies the arc test, and decides hits. (Accept ~0.2-0.3 s of latency tolerance on distance; tune it.)
   4. Server computes the knockback vector from `Tuning.Weapon` power tiers and fires `KnockbackImpulse` to the victim (player) with vector + duration. The victim's client applies it immediately through its movement controller.
   5. For the **bot**, the server applies knockback directly (server owns the bot).
-- **Anti-exploit:** the server periodically sanity-checks each character's speed and displacement against the max legal speed for its Style (including roll and knockback windows) and logs/rubber-bands outliers. Rolling is client-predicted; the server checks `RollRequest` cooldown and marks the roll window.
-- Roblox's newer **server authority model** (`Workspace.AuthorityMode = Server`, with prediction/rollback) is documented as a beta and is **not** used in M1; the validate-then-notify model above is enough.
-- Docs: [Network ownership](https://create.roblox.com/docs/physics/network-ownership), [Server authority model](https://create.roblox.com/docs/projects/server-authority).
+- **Anti-exploit (fallback):** the server periodically sanity-checks each character's speed and displacement against the max legal speed for its Style (including roll and knockback windows), e.g. with a leaky-bucket accumulator on the XZ plane, and logs/rubber-bands outliers. Rolling is client-predicted; the server checks `RollRequest` cooldown and marks the roll window. Weakness: a cheating victim can ignore knockback, which Option A fixes. With Server Authority these speed checks are unnecessary for default characters.
+- Docs: [Network ownership](https://create.roblox.com/docs/physics/network-ownership), [Server authority model](https://create.roblox.com/docs/projects/server-authority), [Server authority techniques](https://create.roblox.com/docs/projects/server-authority/techniques).
 
 ### 3.4 Day/night: Lighting.ClockTime + Atmosphere
 - Tween `Lighting.ClockTime` and `Atmosphere` (`Color`, `Decay`, `Haze`, `Density`) with `TweenService` over `Tuning.Match.atmosphereTweenSeconds`. An `Atmosphere` already exists under Lighting.
@@ -102,8 +125,22 @@ Checked against the live create.roblox.com docs on 2026-12-15. Re-verify with `r
 - Build paths with `PathfindingService:CreatePath(agentParams)`, follow waypoints, and recompute when the target moves or `Path.Blocked` fires. Straight-line steering is fine on the open Arena when there's line of sight; the trap door opening should be treated as a hazard (pathfinding modifier or avoidance).
 - Docs: [Pathfinding](https://create.roblox.com/docs/characters/pathfinding), [PathfindingService](https://create.roblox.com/docs/reference/engine/classes/PathfindingService).
 
-### 3.8 Input
-- Bind Roll and Attack for **PC** (mouse/keyboard), **mobile** (on-screen buttons), and **console** (gamepad), e.g. with `ContextActionService` (current, not deprecated). Movement uses the default controls.
+### 3.8 Input: Input Action System
+- Use the **Input Action System** (full release Jun 11, 2026). `ContextActionService` is being sunset; don't use it, and don't use `UserInputService.InputBegan` for gameplay actions.
+- The scaffold already defines `ReplicatedStorage.Inputs.PlayContext` (`InputContext`) with:
+  - `Roll` (`InputAction`, Type Bool): `KeyboardBinding` = Q, `GamepadBinding` = ButtonB, `TouchBinding` (set `UIButton` to the HUD Roll button at runtime).
+  - `Attack` (`InputAction`, Type Bool): `KeyboardBinding` = MouseLeftButton, `GamepadBinding` = ButtonX, `TouchBinding` (set `UIButton` to the HUD Attack button at runtime).
+  - Bindings are defaults; change them in `default.project.json` if playtests suggest better keys.
+- Handle `Pressed` on the client for local feedback; under Server Authority read the actions inside the simulation (the engine clones input contexts under each Player).
+- `InputAction:Fire()` is **deprecated**; use `InputBinding:Fire()` with a binding whose `Type` is `Enum.InputBindingType.Scriptable` if a script must trigger an action.
+- Movement uses the default controls. `Workspace.PlayerScriptsUseInputActionSystem` switches the default player scripts to IAS (Server Authority turns it on automatically); it's a Studio property scripts can't set, so ask Jon if it needs changing.
+- `InputActionLabel` (automatic binding prompts) is still beta.
+- Docs: [Input Action System](https://create.roblox.com/docs/input/input-action-system), [InputContext](https://create.roblox.com/docs/reference/engine/classes/InputContext), [InputAction](https://create.roblox.com/docs/reference/engine/classes/InputAction), [InputBinding](https://create.roblox.com/docs/reference/engine/classes/InputBinding).
+
+### 3.9 Avatar-attached Styles and Weapons
+- Attach Style props and Weapon models to the player's own avatar with welds or `RigidConstraint` to body parts.
+- **Don't edit `Motor6D` `C0`/`C1`** for Style visuals or poses: the Avatar Joint Upgrade replaces R15 avatar joints with `AnimationConstraint` (plus `BallSocketConstraint`/`RigidConstraint`) and becomes mandatory for all R15 games on **Feb 18, 2027**. Select joints by class if you must inspect them.
+- Docs: [Avatar Joint Upgrade on February 18](https://devforum.roblox.com/t/action-required-avatar-joint-upgrade-on-february-18/5011479), [AnimationConstraint](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint).
 
 ## 4. Feature specs and defaults
 

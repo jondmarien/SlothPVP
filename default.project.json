@@ -7,6 +7,42 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "Inputs": {
+        "$className": "Folder",
+        "PlayContext": {
+          "$className": "InputContext",
+          "Roll": {
+            "$className": "InputAction",
+            "$properties": { "Type": "Bool" },
+            "KeyboardBinding": {
+              "$className": "InputBinding",
+              "$properties": { "KeyCode": "Q" }
+            },
+            "GamepadBinding": {
+              "$className": "InputBinding",
+              "$properties": { "KeyCode": "ButtonB" }
+            },
+            "TouchBinding": {
+              "$className": "InputBinding"
+            }
+          },
+          "Attack": {
+            "$className": "InputAction",
+            "$properties": { "Type": "Bool" },
+            "KeyboardBinding": {
+              "$className": "InputBinding",
+              "$properties": { "KeyCode": "MouseLeftButton" }
+            },
+            "GamepadBinding": {
+              "$className": "InputBinding",
+              "$properties": { "KeyCode": "ButtonX" }
+            },
+            "TouchBinding": {
+              "$className": "InputBinding"
+            }
+          }
+        }
+      },
       "Remotes": {
         "$className": "Folder",
         "SwingRequest": { "$className": "RemoteEvent" },

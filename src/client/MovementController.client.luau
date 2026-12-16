@@ -2,9 +2,15 @@
 -- Client-side movement for the local player: custom acceleration and turn inertia for crisp juking
 -- (not raw Humanoid.WalkSpeed snapping), auto-sprint stamina drain, 70% speed at 0 stamina,
 -- faster refill while standing still, and Style-specific rolls that set stamina to 0.
--- Sends roll requests through Remotes.RollRequest; receives knockback through Remotes.KnockbackImpulse.
+-- Fallback netcode only: sends roll requests through Remotes.RollRequest and receives knockback
+-- through Remotes.KnockbackImpulse. Under Server Authority, roll input comes from the Roll InputAction
+-- and knockback is applied on the server inside BindToSimulation (see docs/m1-prompt.md section 3).
 
--- TODO: read input from the default controls (PC, mobile thumbstick, console) and drive acceleration/turn inertia.
--- TODO: stamina model from Shared.Config.Styles + Shared.Config.Tuning (server sanity-checks speed).
+-- TODO: read movement from the default controls (PC, mobile thumbstick, console) and drive acceleration/turn inertia.
+-- TODO: bind Roll with the Input Action System: ReplicatedStorage.Inputs.PlayContext.Roll (InputAction, Type Bool),
+--       with KeyboardBinding (Q), GamepadBinding (ButtonB) and TouchBinding (UIButton = the HUD Roll button).
+--       Listen to Roll.Pressed on the client; do not use ContextActionService (being sunset) or InputAction:Fire()
+--       (deprecated; use InputBinding:Fire() on a Scriptable binding if a script must trigger it).
+-- TODO: stamina model from Shared.Config.Styles + Shared.Config.Tuning (server sanity-checks speed in the fallback).
 -- TODO: the 6 Style rolls (barrel roll, spin dash, low-gravity roll, arcane shift, erratic lunge, short roll).
--- TODO: apply KnockbackImpulse instantly on this client (this client owns its character's physics).
+-- TODO: fallback only: apply KnockbackImpulse instantly on this client (this client owns its character's physics).
