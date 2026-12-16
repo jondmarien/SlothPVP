@@ -5,6 +5,15 @@ Rules for Codex (and any other coding agent) working on this Roblox project for 
 SlothPVP is a movement-based knockback PvP arena game: 6 Movement Styles, 5 Weapons, Sin modes on circular stages,
 6 one-minute rounds from 6 PM dusk to 12 AM midnight (rounds 4-6 are Demon Time). Milestone briefs live in `docs/`.
 
+## Standing note: art style (applies to every milestone brief and prompt)
+
+**Art style is intentionally undecided.**
+
+- The friend's design doc does not define an art style. Its Aesthetic section only has the timeline "6 PM Dusk / 7 / 8 / 9 PM Demon time / 10 / 11 / 12 PM Midnight" and the open question "Should the movement abilities come in the form of shoes? Suits? Characters?"
+- The dusk-to-midnight color ramp in the M1 brief (warm orange and pink dusk for rounds 1-3, crimson at 9 PM (round 4), then deep blue and black at midnight) is only a placeholder.
+- Codex should use any readable default for playtests, knowing that the real art direction will be swapped in later once Jon and his friend decide. Keep visuals data-driven and easy to swap (for example, a palette or theme config module) where that fits naturally.
+- Every future milestone prompt (M2 and later) must carry this standing note forward unchanged.
+
 ## Toolchain
 
 - Rojo project: `default.project.json` maps `src/` into the DataModel. Edit Luau on disk under `src/`, not in Studio; Rojo syncs it.

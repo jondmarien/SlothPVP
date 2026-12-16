@@ -12,6 +12,7 @@ The game design is by Jon's friend. The details below follow that design doc, pl
 
 - A match is **always exactly six rounds** (no early clinch). Each round lasts **one minute**.
 - Rounds 1–3 are played at dusk (6, 7 and 8 PM). **Rounds 4–6 are Demon Time** (9, 10 and 11 PM), overclocked versions of the modes. The match ends at **12 AM midnight**.
+- **Art style: intentionally undecided.** The design doc doesn't define one, and the dusk-to-midnight color ramp in the M1 brief is only a placeholder. See the standing note in `docs/m1-prompt.md`.
 - Round 1's mode is chosen at random. After that, **the loser of each round picks the next mode**, and a player can't pick the same mode as their most recent choice.
 - **Falling off a stage isn't a KO.** You respawn at the polar opposite edge of the stage after **two seconds of immobility** (some modes also change your score, e.g. Wrath gives −1).
 - **Sloth tiebreaker:** if the match is tied after six rounds, the winner is whoever used the **least effort**, measured over the whole match by three stats: distance travelled, weapon swings and rolls used. Best two out of three stats wins.

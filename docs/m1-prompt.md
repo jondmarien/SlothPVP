@@ -3,6 +3,15 @@
 You are building **Milestone 1** of **SlothPVP**, a movement-based knockback PvP arena game for Roblox, in strict Luau (`--!strict`).
 Project: `E:\Roblox Games\SlothPVP\` (Rojo project, branch `milestone-1`). The scaffold (stub hierarchy + typed Config) is already committed.
 
+## Standing note: art style
+
+**Art style is intentionally undecided.**
+
+- The friend's design doc does not define an art style. Its Aesthetic section only has the timeline "6 PM Dusk / 7 / 8 / 9 PM Demon time / 10 / 11 / 12 PM Midnight" and the open question "Should the movement abilities come in the form of shoes? Suits? Characters?"
+- The dusk-to-midnight color ramp in the M1 brief (warm orange and pink dusk for rounds 1-3, crimson at 9 PM (round 4), then deep blue and black at midnight) is only a placeholder.
+- Codex should use any readable default for playtests, knowing that the real art direction will be swapped in later once Jon and his friend decide. Keep visuals data-driven and easy to swap (for example, a palette or theme config module) where that fits naturally.
+- Every future milestone prompt (M2 and later) must carry this standing note forward unchanged.
+
 ## 0. Ground rules (read first)
 
 1. **Read `AGENTS.md` first** and follow it.
@@ -109,7 +118,7 @@ Before building the rest of M1, run a 1-2 day spike on a throwaway branch and re
 ### 3.4 Day/night: Lighting.ClockTime + Atmosphere
 - Tween `Lighting.ClockTime` and `Atmosphere` (`Color`, `Decay`, `Haze`, `Density`) with `TweenService` over `Tuning.Match.atmosphereTweenSeconds`. An `Atmosphere` already exists under Lighting.
 - Round start clocks: R1 18, R2 19, R3 20, R4 21 (Demon Time), R5 22, R6 23; at match end tween to **0 (12 AM midnight)**. ClockTime wraps 24 -> 0, so tween 23 -> 24 for midnight.
-- Palette: warm orange/pink dusk (R1-R3) -> crimson at 9 PM (R4) -> deep blue/black midnight. Add a short camera/audio sting when Demon Time begins (R4).
+- Palette (placeholder only; art style is intentionally undecided, see the standing note at the top): warm orange/pink dusk (R1-R3) -> crimson at 9 PM (R4) -> deep blue/black midnight. Add a short camera/audio sting when Demon Time begins (R4).
 - Deprecated, do not use: `Lighting.Technology`, `Lighting.Outlines`, `Lighting.ShadowColor`, `Lighting:setMinutesAfterMidnight()`.
 - Docs: [Lighting](https://create.roblox.com/docs/reference/engine/classes/Lighting), [Atmosphere](https://create.roblox.com/docs/reference/engine/classes/Atmosphere).
 
