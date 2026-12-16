@@ -38,6 +38,8 @@ local Modes = {
 	} :: ModeDefinition,
 }
 
--- TODO: round-1 random mode and loser-picks selection rules (Milestone 2).
+for _, definition in Modes do
+	table.freeze(definition)
+end
 
 return table.freeze(Modes)

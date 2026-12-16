@@ -1,185 +1,143 @@
 # SlothPVP
 
-**SlothPVP** is a movement-based, **knockback-only** PvP duel for Roblox, played **1v1** at first, with 2v2 and 3v3 later. There's **no health bar and nobody can be killed**: weapons only knock opponents around or off the stage. Winning comes from outmanoeuvring your opponent in each round's Sin mode.
+SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opponent off the arena and watch for the floor to open under you. Each match lasts six one-minute rounds, from dusk to midnight.
 
-It's built with [Rojo](https://rojo.space/docs/v7/) and [Rokit](https://github.com/rojo-rbx/rokit): Luau lives in files on disk and syncs into Roblox Studio.
+![Demon Time begins at 9 PM in round four. A Caveman with a Stop Sign chases the practice bot toward an apple.](docs/m1-playtest.png)
 
-The game design is by Jon's friend. The details below follow that design doc, plus the Milestone 1 brief in [`docs/m1-prompt.md`](docs/m1-prompt.md).
+**Milestone 1 is playable in Studio.** A full solo match against the practice bot passed. The two-player duel still needs a two-client playtest.
 
-## The game
+[Play in Studio](#play-in-studio) · [Controls](#controls) · [Loadouts](#loadouts) · [Verification](#verification) · [Roadmap](#roadmap)
 
-### Match loop: 6 PM dusk → 12 AM midnight
+## How to play
 
-- A match is **always exactly six rounds** (no early clinch). Each round lasts **one minute**.
-- Rounds 1–3 are played at dusk (6, 7 and 8 PM). **Rounds 4–6 are Demon Time** (9, 10 and 11 PM), overclocked versions of the modes. The match ends at **12 AM midnight**.
-- **Art style: intentionally undecided.** The design doc doesn't define one, and the dusk-to-midnight color ramp in the M1 brief is only a placeholder. See the standing note in `docs/m1-prompt.md`.
-- Round 1's mode is chosen at random. After that, **the loser of each round picks the next mode**, and a player can't pick the same mode as their most recent choice.
-- **Falling off a stage isn't a KO.** You respawn at the polar opposite edge of the stage after **two seconds of immobility** (some modes also change your score, e.g. Wrath gives −1).
-- **Sloth tiebreaker:** if the match is tied after six rounds, the winner is whoever used the **least effort**, measured over the whole match by three stats: distance travelled, weapon swings and rolls used. Best two out of three stats wins.
+1. Open **Loadout** in Dusk Plaza. Pick one movement style and one weapon for your own avatar. You start with Caveman and Stop Sign.
+2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
+3. Collect glowing apples. An apple becomes collectible one second after it drops. Up to two can be on the arena at once.
+4. Watch for **Centre opening**. The door flashes and sounds a warning for two seconds, then opens for three seconds. The cycle repeats every 12 seconds.
+5. Win rounds by collecting more apples than your opponent. The player with more round wins at midnight wins the match. A tied match ends in a draw.
 
-### Movement
-
-Players can move, sprint, roll and attack. Moving auto-sprints while you have stamina, and stamina drains steadily while moving. At 0 stamina you move at **70% speed**. Standing still refills stamina much faster than moving drains it, and every Style refills at the same rate. **Rolling sets stamina to 0** wherever the bar was. Attacking doesn't use stamina.
-
-### Movement Styles
-
-A Style is worn on your own Roblox avatar and never replaces it.
-
-| Style | Speed | Roll | Stamina | Roll flavour |
-| --- | --- | --- | --- | --- |
-| Unicycle | High | Low | Medium | Somehow does a barrel roll |
-| Hedgehog | High | Medium | Low | A brown hedgehog with a Sonic-style roll |
-| Astronaut | Low | Long | Medium | Low-gravity roll that covers a lot of distance, faster than it runs |
-| Wizard | Medium | Long | Low | An arcane-shift teleport |
-| Zombie | Low | Medium | High | Stumbles forward erratically in bloodthirst |
-| Caveman | Medium | Low | High | Plain short roll |
-
-### Weapons
-
-Pressing attack swings the weapon in an arc in front of you, purely for knockback. Weapons trade off **reach** (hitbox length and swing arc), **weight** (swing speed and recovery) and **power** (knockback distance and extra effects).
-
-The design doc lists six weapons. **Milestone 1 ships five of them and leaves out the Taser**, which the doc marks "???" and which is still undecided.
-
-| Weapon | Reach | Weight | Power | Notes |
-| --- | --- | --- | --- | --- |
-| Stop Sign | High | High | Medium | Lengthy polearm with a tiny arc; rewards a precise hit with the tip to halt a rush |
-| Feather Duster | High | Medium | Low | Slender polearm, barely any knockback; reduces the enemy's momentum while you run |
-| Cymbals | Medium | Low | Low | 180° clap; a soundwave at the centre lingers as a disjointed hitbox for 0.5 s |
-| Box Fan | Low | Medium | High | Short reach, made up for by high knockback with a gust of wind |
-| Hose | Medium | High | High | Decent arc, fires all at once, but has a 1 s windup and a painfully slow reload |
-| *Taser* | *Low* | *Low* | *Medium* | *Undecided ("???" in the design doc); not in M1* |
-
-### Stages
-
-All three stages are closed and circular.
-
-| Stage | Modes | Gimmick |
-| --- | --- | --- |
-| **ARENA** | Greed / Gluttony | The huge centre panel is a trap door that opens on a telegraphed timer and closes quickly. Camp your territory, but don't die for it. |
-| **OBBY** | Lust / Envy | Adds a jungle-gym of obstacles. Run through hell to shake off your pursuer. |
-| **ROYALE** | Wrath / Pride | The outer edge becomes lethal and closes in. Taking centre stage is the best way to survive. |
-
-### Sin modes
-
-| Mode | Stage | Rules |
-| --- | --- | --- |
-| **Greed** | ARENA | Collect the most apples that drop from the ceiling at random spots. An apple can be picked up 1 s after it drops, and at most 2 apples exist at once. Race to every apple, or protect your territory. |
-| → **Gluttony** (Demon Time) | ARENA | Every two apples you eat make you one stage fatter (slower, bigger hitbox). Getting hit makes you throw up and lose one stage of fat, with no movement or score penalty. |
-| **Lust** | OBBY | One random player starts **Lovestruck** and the other **Satisfied**. Lovestruck tags the opponent to swap statuses; the tagged player is blown to the edge with 2 s immobility. A tag in the final 10 s adds 15 s. Whoever was Satisfied the most wins; ties go to whoever held the buff at the end. |
-| → **Envy** (Demon Time) | OBBY | When your opponent becomes Satisfied you become **Enraged** (infinite stamina); when your opponent is Lovestruck you become **Spiteful** (half weapon cooldown). |
-| **Wrath** | ROYALE | Survive a bullet hell on a shrinking stage. Projectiles don't kill; they apply debuffs: **Oil** (slower), **Glue** (can't jump) and **Shocked** (can't swing). Falling off gives −1 point. Highest score wins. |
-| → **Pride** (Demon Time) | ROYALE | If you lead by 2 or more points, you can't jump. |
-| **Sloth** | — | The least-effort tiebreaker described above. |
-
-## Tech
-
-- **[Input Action System](https://create.roblox.com/docs/input/input-action-system)** for all gameplay input. `ReplicatedStorage.Inputs.PlayContext` (`InputContext`) holds:
-  - **Roll**: Q (keyboard), ButtonB (gamepad), plus a touch binding.
-  - **Attack**: left mouse button, ButtonX (gamepad), plus a touch binding.
-
-  Code listens to the actions, not raw keys, so PC, console and mobile work from one handler. No `ContextActionService` (Roblox is phasing it out).
-- **[Server Authority](https://create.roblox.com/docs/projects/server-authority)**, fully released on **Jul 9, 2026**. The server simulates gameplay while clients predict their own actions and roll back mispredictions. An **M1 checkpoint** (days 1–2) compares Server Authority with a client-owned fallback (validate-then-notify with `SwingRequest`/`RollRequest`/`KnockbackImpulse`) and records the decision in `docs/m1-netcode-decision.md`. Until then those remotes stay in the project as fallback-only.
-- **[Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library)**, fully released on **Apr 8, 2026**, is the preferred movement base (fallback: Humanoid + `LinearVelocity` + `AlignOrientation`). A native custom **Roll** ability would need the **Custom Ability API, which is still a Studio beta**, so unless that beta is opted into, Roll is a deterministic impulse/velocity override in a shared module. Whether the practice bot (an NPC rig) works with the library is still to be checked.
-- **Hit detection** uses server-side spatial queries (`workspace:GetPartBoundsInBox` / `GetPartBoundsInRadius`) with `OverlapParams.IncludeInstances` / `ExcludeInstances`, which supersede `FilterDescendantsInstances`. Never `BasePart.Touched`.
-- **No `Motor6D` `C0`/`C1` edits** when attaching Style props and weapons. R15 moves to new joints (`AnimationConstraint`) on Feb 18, 2027, so use welds or `RigidConstraint`.
-
-## Project structure
-
-```
-SlothPVP/
-├─ default.project.json          # Rojo project (servePort 34873), Inputs and Remotes
-├─ rokit.toml                    # Pinned tools: Rojo 7.7.1, StyLua 2.7.0, Selene 0.33.0
-├─ selene.toml, stylua.toml      # Linter / formatter config
-├─ AGENTS.md                     # Rules for coding agents (Codex)
-├─ docs/m1-prompt.md             # Milestone 1 brief
-└─ src/
-   ├─ shared/                    # -> ReplicatedStorage.Shared
-   │  ├─ init.luau               # Re-exports the Config modules
-   │  └─ Config/
-   │     ├─ Tuning.luau          # Turns doc tiers (Low/Medium/High/Long) into numbers
-   │     ├─ Styles.luau          # 6 Styles: tiers + roll kind
-   │     ├─ Weapons.luau         # 5 Weapons: tiers + specials (Taser omitted)
-   │     └─ Modes.luau           # Greed/Lust/Wrath -> stage + Demon Time variant
-   ├─ server/                    # -> ServerScriptService.Server
-   │  ├─ MatchManager.server.luau # Bootstrap + 6-round match loop
-   │  ├─ CombatService.luau      # Server-side knockback combat and hitboxes
-   │  ├─ BotService.luau         # Practice bot for the vs-Bot pad
-   │  └─ Modes/
-   │     ├─ ModeInterface.luau   # Shared interface every Sin mode implements
-   │     ├─ GreedMode.luau
-   │     ├─ LustMode.luau
-   │     └─ WrathMode.luau
-   └─ client/                    # -> StarterPlayer.StarterPlayerScripts.Client
-      ├─ MovementController.client.luau # Movement, stamina, rolls
-      ├─ CombatClient.client.luau       # Attack input and swing presentation
-      └─ HUDController.client.luau      # HUD, round clock, Loadout UI
-```
-
-Everything under `src/` is currently a typed stub; Milestone 1 implementation hasn't started.
-
-Declared in `default.project.json`:
-
-| Location | Instances |
+| Dusk Plaza | The centre trap |
 | --- | --- |
-| `ReplicatedStorage.Inputs.PlayContext` | `Roll`, `Attack` (`InputAction`s with keyboard, gamepad and touch bindings) |
-| `ReplicatedStorage.Remotes` | `SwingRequest`, `RollRequest`, `KnockbackImpulse` (fallback netcode only), `RoundState`, `VoteMode`, `LoadoutSelect` (`RemoteEvent`); `SyncStats` (`UnreliableRemoteEvent`) |
+| ![Mint duel pad on the left and gold practice pad on the right in Dusk Plaza](docs/m1-lobby.jpg) | ![The centre trap flashes red as the warning appears above the arena](docs/m1-trap.jpg) |
 
-## Getting started
+*These two screenshots show earlier local playtests. The palette and props are placeholders while the art direction is undecided.*
+
+All six rounds use **Greed** on **ARENA**. Demon Time begins in round four at 9 PM and changes the lighting and sound. The scoring rules stay the same. Falling through the trap or off the rim sends you to the opposite edge, where you’re immobilized for two seconds. Weapons deal knockback only.
+
+## Controls
+
+| Action | Keyboard and mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Move and auto-sprint | WASD | Left stick | Virtual stick |
+| Roll | Q | B | Roll |
+| Attack | Left click | X | Attack |
+
+Moving drains stamina. At zero stamina, you move at **70% speed**. Standing still refills the bar in **2.5 seconds**. You can roll even at zero stamina. Every roll empties the bar and has a 0.6-second cooldown. You can still get hit during a roll. Attacks cost no stamina.
+
+## Loadouts
+
+Speed is measured in studs per second, roll distance in studs and stamina drain in points per second out of 100.
+
+| Style | Speed | Roll distance | Drain | Roll |
+| --- | ---: | ---: | ---: | --- |
+| Unicycle | 24 | 10 | 17 | Short barrel roll |
+| Hedgehog | 24 | 16 | 25 | Spin dash |
+| Astronaut | 16 | 24 | 17 | Long, low-gravity roll |
+| Wizard | 20 | 24 | 25 | Quick shift with a brief fade |
+| Zombie | 16 | 16 | 12 | Lunge with a sideways wobble |
+| Caveman | 20 | 10 | 12 | Short forward roll |
+
+| Weapon | Reach (studs) | Arc | Weight | Power | Effect |
+| --- | ---: | ---: | --- | --- | --- |
+| Stop Sign | 12 | 40° | High | Medium | Narrow swing with full reach at the tip |
+| Feather Duster | 12 | 40° | Medium | Low | Clears horizontal momentum before a small push |
+| Cymbals | 8 | 180° | Low | Low | A soundwave lingers for 0.5 seconds. Each swing hits once per opponent. |
+| Box Fan | 5 | 130° | Medium | High | Wide, short-range gust |
+| Hose | 8 | 80° | High | High | One-second windup and a 2.5-second reload |
+
+See [Tuning](src/shared/Config/Tuning.luau), [Styles](src/shared/Config/Styles.luau) and [Weapons](src/shared/Config/Weapons.luau) for the values used in play.
+
+## Play in Studio
+
+The project uses [Rojo](https://rojo.space/docs/v7/) and [Rokit](https://github.com/rojo-rbx/rokit). On Jon’s Windows setup, keep `ROKIT_ROOT` set to `E:\DevTools\rokit`. The pinned tool versions live in [rokit.toml](rokit.toml).
 
 ```powershell
-git clone https://github.com/jondmarien/SlothPVP.git
+git clone --branch milestone-1 https://github.com/jondmarien/SlothPVP.git
 cd SlothPVP
 rokit install
+rojo serve default.project.json
 ```
 
-Rokit **1.2.0** installs the pinned tools from `rokit.toml`.
+1. Open the SlothPVP place in Roblox Studio and save a backup before syncing.
+2. In **Explorer**, select **Workspace** and confirm **AuthorityMode** is **Server**. In **Avatar Settings → Movement → Motion System**, select **Classic Movement**. High-Fidelity is optional and untested.
+3. In **Plugins → Rojo**, connect to **localhost:34873**. Check that the sync preview says SlothPVP.
+4. Press **Play**. The server builds Dusk Plaza and ARENA at runtime.
 
-> Rokit is installed on the E: drive (`ROKIT_ROOT=E:\DevTools\rokit`). Keep that user environment variable set, otherwise Rokit falls back to `%USERPROFILE%\.rokit` on C:.
+For a standalone local build, run `rojo build default.project.json -o SlothPVP-M1.rbxl` and open the resulting file in Studio. Standalone builds can lack the experience’s Avatar Settings. Use the synced experience to evaluate Classic Movement.
 
-### Live sync with Studio
-
-1. In a terminal in the project folder, run:
-   ```powershell
-   rojo serve
-   ```
-   It listens on `localhost:34873` (`servePort` in `default.project.json`), so it can run next to RobloxVS on 34872.
-2. Open the SlothPVP place in Roblox Studio.
-3. Click the **Rojo** button in the **Plugins** tab, then **Connect** to `localhost:34873`.
-4. Edit files on disk. Changes sync into Studio.
-
-### Build a place file
+## Verification
 
 ```powershell
-rojo build -o SlothPVP.rbxlx
-```
-
-### Lint and format
-
-```powershell
+rojo build default.project.json -o build-check.rbxl
 selene src
-stylua --check src   # check formatting
-stylua src           # apply formatting
+stylua --check src
+rojo build tests.project.json -o M1-Tests.rbxl
 ```
 
-## Milestone status
+Open **M1-Tests.rbxl** in Studio, press **Play** and look for `M1 simulation checks passed: 6 styles, 5 weapons` in Output. The test project runs separately from the game.
 
-**Current:** the Rojo scaffold is done, the Milestone 1 brief is written ([`docs/m1-prompt.md`](docs/m1-prompt.md)), input is set up for the Input Action System, and **Milestone 1 implementation hasn't started**.
+| Check | Result |
+| --- | --- |
+| Rojo, Selene and StyLua | Passed with zero lint errors or warnings |
+| Simulation checks | Passed for all six styles and five weapons |
+| Solo practice | Completed six rounds and returned to the lobby with the bot and apples removed |
+| Synced Classic Movement | Verified running, exhaustion, roll distance, ring-outs and round-four Demon Time |
+| Two-client duel, touch and controller layouts, High-Fidelity | Still to test |
 
-| Milestone | Scope | Status |
+Studio reported an asset type mismatch for `203785492` in the initial test place and subsequent runs. The final playtests showed no M1 script errors or warnings. See the [networking decision and playtest notes](docs/m1-netcode-decision.md) for details.
+
+## Project guide
+
+| Path | Responsibility |
+| --- | --- |
+| [default.project.json](default.project.json) | Maps Luau into Studio and defines input bindings, remotes and server authority settings |
+| [src/SlothModules.luau](src/SlothModules.luau) | Resolves the shared ModuleScript even when an unrelated folder has the same name |
+| [src/shared](src/shared) | Shared simulation and frozen configuration, including the [playtest palette](src/shared/Config/Theme.luau) |
+| [src/server](src/server) | Match loop, stage, fighters, equipment, hit detection, bot and modes |
+| [src/client](src/client) | Movement prediction, combat effects, loadout menu, HUD and lighting |
+| [src/tests](src/tests) | Simulation checks mapped only by [tests.project.json](tests.project.json) |
+
+The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
+
+The server resolves hits with box and radius queries, then checks distance and facing. It validates `LoadoutSelect` in the lobby, sends reliable `RoundState` updates and uses `SyncStats` for loss-tolerant HUD snapshots. `VoteMode` is reserved for a later milestone.
+
+Edit strict Luau on disk under `src/`. Weld props to the player’s avatar, keep match state on the server and clean up round-specific resources. See [AGENTS.md](AGENTS.md) for the project rules.
+
+## Roadmap
+
+Jon’s friend designed the game. The [M1 brief](docs/m1-prompt.md) fills in playtest defaults. The following mechanics are planned for later milestones.
+
+| Milestone | Planned work |
+| --- | --- |
+| M2 | OBBY and ROYALE, additional modes, Demon Time variants, mode selection and the Sloth tiebreaker |
+| M3 | 2v2 and 3v3 pads, team loadouts and matchmaking |
+| M4 | Progression, cosmetics and Quickplay/Ranked. Sin Tokens are a proposal outside the original design. |
+| M5 | Competitive integrity and seasons |
+| M6 | Live operations and optional Robux cosmetics with Jon’s approval |
+
+<details>
+<summary>Planned modes and match rules</summary>
+
+The design calls for a random first mode. After each round the loser picks the next mode, without repeating their own most recent pick.
+
+| Stage | Mode | Demon Time variant |
 | --- | --- | --- |
-| Scaffold | Rojo project, stub hierarchy, typed Config | ✅ Done |
-| M1 | Movement for 6 Styles, knockback combat with 5 weapons, vs-Bot opponent, ARENA with Greed, 6-round skeleton, Loadout UI, lobby pads (1v1 and vs-Bot) | 📝 Brief written, not started |
-| M2 | Other stages (OBBY, ROYALE) and modes, Demon Time, loser-picks, Sloth tiebreaker | Planned |
-| M3 | 2v2/3v3 pads, loadouts and matchmaking | Planned |
-| M4 | Progression and cosmetics, Quickplay/Ranked (*Sin Tokens are a proposal; they aren't in the design doc*) | Planned |
-| M5 | Competitive integrity and seasons | Planned |
-| M6 | Live ops + optional Robux cosmetics (needs Jon's approval) | Planned |
+| ARENA | **Greed** uses the current apple race. | **Gluttony** increases the player’s size every two apples. A hit knocks out one stage of growth without costing points. |
+| OBBY | **Lust** is tag through an obstacle course. A tag swaps roles and freezes the tagged player at the edge for two seconds. A tag in the final ten seconds adds 15 seconds. Most time as Satisfied wins, with ties going to the player who finished Satisfied. | **Envy** grants infinite stamina while the opponent is Satisfied and halves cooldowns while the opponent is Lovestruck. |
+| ROYALE | **Wrath** adds a shrinking rim and projectiles. Oil slows movement, Glue blocks jumping and Shocked blocks swings. Falling costs a point. | **Pride** disables jumping for the leader. |
 
-## Code rules
+The planned **Sloth** tiebreaker rewards the player who travelled less, swung fewer times or rolled less often across the match. Winning two of those three comparisons breaks the tie. M1 tracks the stats but awards a draw.
 
-- **Server-authoritative:** the server owns match state (rounds, timers, scores, mode rules, hits, ring-outs, loadouts). Clients handle input, movement feel, effects and UI.
-- **Validate every client → server remote** on the server: types, ranges, cooldowns/rate limits, and whether the request is legal in the current state.
-- **`--!strict` Luau** in every file. Use the `task` library instead of `wait`/`spawn`/`delay`.
-- Clean teardown of every round and match.
+The Taser remains undefined in the design and is excluded from M1.
 
-See [`AGENTS.md`](AGENTS.md) for the full rules.
+</details>

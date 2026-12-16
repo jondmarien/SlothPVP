@@ -75,6 +75,8 @@ local Styles: { [StyleId]: StyleDefinition } = {
 	},
 }
 
--- TODO: Style props/animations/roll VFX asset ids (cosmetic unlocks via Sin Tokens come in a later milestone).
+for _, definition in Styles do
+	table.freeze(definition)
+end
 
 return table.freeze(Styles)

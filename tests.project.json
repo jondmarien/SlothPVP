@@ -1,0 +1,24 @@
+{
+  "name": "SlothPVP-Tests",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "AuthorityMode": "Server",
+        "NextGenerationReplication": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled",
+        "SignalBehavior": "Deferred",
+        "UseFixedSimulation": "Enabled"
+      }
+    },
+    "ReplicatedStorage": {
+      "SlothModules": { "$path": "src/SlothModules.luau" },
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Tests": { "$path": "src/tests" },
+      "CombatService": { "$path": "src/server/CombatService.luau" }
+    }
+  }
+}
