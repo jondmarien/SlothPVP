@@ -168,6 +168,36 @@ local function pureChecks()
 	assert(strike(a, b), "Scissors straight hit")
 	close(-b.root:GetAttribute("Push").Z, T.Weapon.knockbackSpeed.Low)
 
+	-- The Cymbals wave stays inside the clap that made it. With Low reach (5) the 4-stud wave
+	-- would otherwise reach 6.5 studs forward and 1.5 studs behind the attacker.
+	local cymbals = S.Weapons.Cymbals
+	local reach = T.Weapon.reach[cymbals.reach]
+	close(reach, 5)
+	-- Fire a clap that hits nothing, so only the lingering wave is live.
+	local linger = cymbals.lingerSeconds or 0.5
+	local function clap(): ()
+		reset("Caveman", "Cymbals")
+		b.root.CFrame = frame * CFrame.new(0, 0, -reach - 3)
+		a.root:SetAttribute("StrikeAt", time())
+		assert(not strike(a, b), "clap misses past reach")
+		a.root:SetAttribute("WaveUntil", time() + linger)
+	end
+	-- Inside the intended area: a delayed hit still lands.
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 0, -3)
+	a.root:SetAttribute("WaveNext", time())
+	assert(strike(a, b), "wave hits inside reach")
+	-- Beyond reach: no delayed hit from the wave.
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 0, -6)
+	a.root:SetAttribute("WaveNext", time())
+	assert(not strike(a, b), "wave does not reach past the weapon")
+	-- Behind the attacker: no delayed hit from the wave.
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 0, 1)
+	a.root:SetAttribute("WaveNext", time())
+	assert(not strike(a, b), "wave does not reach behind")
+
 	-- Sloth: the fighter who used less effort takes best two of three.
 	local Sloth = Modules.Sloth
 	local less = { DistanceTravelled = 10, WeaponSwings = 2, RollsUsed = 1 }
