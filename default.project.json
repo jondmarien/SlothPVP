@@ -4,6 +4,7 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
+      "SlothModules": { "$path": "src/SlothModules.luau" },
       "Shared": {
         "$path": "src/shared"
       },
@@ -45,9 +46,6 @@
       },
       "Remotes": {
         "$className": "Folder",
-        "SwingRequest": { "$className": "RemoteEvent" },
-        "RollRequest": { "$className": "RemoteEvent" },
-        "KnockbackImpulse": { "$className": "RemoteEvent" },
         "RoundState": { "$className": "RemoteEvent" },
         "VoteMode": { "$className": "RemoteEvent" },
         "LoadoutSelect": { "$className": "RemoteEvent" },
@@ -60,6 +58,7 @@
       }
     },
     "StarterPlayer": {
+      "$properties": { "LuaCharacterController": "LuaCharacterController" },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
@@ -68,27 +67,20 @@
     },
     "Workspace": {
       "$properties": {
-        "StreamingEnabled": true
-      },
-      "Baseplate": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [0.38823, 0.37254, 0.38823],
-          "Locked": true,
-          "Position": [0, -10, 0],
-          "Size": [512, 20, 512]
-        }
+        "StreamingEnabled": true,
+        "AuthorityMode": "Server",
+        "NextGenerationReplication": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled",
+        "SignalBehavior": "Deferred",
+        "UseFixedSimulation": "Enabled"
       }
     },
     "Lighting": {
       "$properties": {
-        "Ambient": [0, 0, 0],
+        "Ambient": [0.38, 0.37, 0.48],
         "Brightness": 2,
         "ClockTime": 18,
-        "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Voxel"
+        "GlobalShadows": true
       },
       "Atmosphere": {
         "$className": "Atmosphere"

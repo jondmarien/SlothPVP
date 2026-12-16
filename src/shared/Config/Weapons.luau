@@ -74,6 +74,8 @@ local Weapons: { [WeaponId]: WeaponDefinition } = {
 	},
 }
 
--- TODO: weapon models welded to the avatar and swing animations.
+for _, definition in Weapons do
+	table.freeze(definition)
+end
 
 return table.freeze(Weapons)

@@ -14,6 +14,8 @@ export type Mode = {
 	id: string,
 	Init: (self: Mode, context: ModeContext) -> (),
 	Start: (self: Mode) -> (),
+	Tick: (self: Mode, now: number) -> (),
+	Nearest: (self: Mode, pos: Vector3) -> Vector3?,
 	OnHit: (self: Mode, attacker: Fighter, target: Fighter) -> (),
 	OnRingOut: (self: Mode, fighter: Fighter) -> (),
 	GetScores: (self: Mode) -> { [Fighter]: number },

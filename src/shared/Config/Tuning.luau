@@ -40,6 +40,9 @@ local Tuning = {
 		-- Roll duration in seconds (distance / duration = roll speed).
 		duration = table.freeze({ Low = 0.35, Medium = 0.45, Long = 0.7 } :: { [RollTier]: number }),
 		cooldown = 0.6,
+		wizardDuration = 0.32,
+		wobble = 0.24,
+		floatSpeed = 12,
 	},
 
 	Weapon = {
@@ -56,10 +59,20 @@ local Tuning = {
 		knockbackUp = table.freeze({ Low = 6, Medium = 12, High = 20 } :: { [PowerTier]: number }),
 		-- How long the victim's movement controller blends toward the knockback velocity.
 		knockbackDuration = 0.35,
+		waveRadius = 4,
+		waveInterval = 0.1,
+		carry = 0.18,
 	},
 
 	Match = {
 		rounds = 6,
+		intermission = 5,
+		standSeconds = 1.5,
+		padRadius = 6,
+		snapshotSeconds = 0.1,
+		loadoutCooldown = 0.25,
+		lobby = Vector3.new(0, 7, 10),
+		plazaHeight = 3,
 		roundSeconds = 60,
 		firstDemonTimeRound = 4,
 		-- ClockTime per round: 6 PM, 7 PM, 8 PM, 9 PM (Demon Time), 10 PM, 11 PM; ends at 12 AM (midnight = 0).
@@ -73,6 +86,12 @@ local Tuning = {
 
 	Arena = {
 		radius = 60,
+		-- Keep the hole and outer fall clear of a template baseplate.
+		center = Vector3.new(2048, 0, 0),
+		edgeInset = 5,
+		startOffset = 32,
+		spawnHeight = 5,
+		segments = 64,
 		trapDoorRadius = 14,
 		-- Trap door cycle: telegraph warning, then open, then closed.
 		trapDoorCycleSeconds = 12,
@@ -80,7 +99,18 @@ local Tuning = {
 		trapDoorOpenSeconds = 3,
 	},
 
+	Bot = {
+		style = "Hedgehog",
+		weapon = "Cymbals",
+		rollDistance = 24,
+		clearance = 6,
+		contestRadius = 14,
+		recovery = 0.7,
+		decisionInterval = 0.1,
+		repathDistance = 5,
+	},
 	Greed = {
+		dropHeight = 35,
 		maxApples = 2,
 		appleArmSeconds = 1, -- apple animates for 1s before it can be picked up
 		appleSpawnInterval = 2,
@@ -88,6 +118,7 @@ local Tuning = {
 	},
 }
 
--- TODO: tune these numbers from playtests; keep every tunable here rather than hard-coding in services.
-
+for _, section in Tuning do
+	table.freeze(section)
+end
 return table.freeze(Tuning)
