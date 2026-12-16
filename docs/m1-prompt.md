@@ -28,10 +28,10 @@ Project: `E:\Roblox Games\SlothPVP\` (Rojo project, branch `milestone-1`). The s
 
 ### In scope
 - **Movement for all 6 Styles**: Unicycle, Hedgehog, Astronaut, Wizard, Zombie, Caveman (custom acceleration/turn inertia, auto-sprint stamina, rolls).
-- **Knockback combat for all 5 Weapons**: Stop Sign, Feather Duster, Cymbals, Box Fan, Hose.
+- **Knockback combat for all 6 Weapons**: Stop Sign, Feather Duster, Scissors, Cymbals, Box Fan, Hose.
 - **Practice bot** (1v1 vs. Bot) that moves, rolls, chases objectives, and swings.
 - **One stage**: the **ARENA** (closed circular stage with a telegraphed centre trap door), running **GREED**.
-- **Basic 6-round match skeleton**: round timer, ClockTime/Atmosphere tween from 6 PM to 12 AM midnight, ring-out respawn at the opposite edge with 2 s immobility, Demon Time flag (rounds 4-6), scoring, round wins, match end.
+- **Basic 6-round match skeleton**: round timer, ClockTime/Atmosphere tween from 6 PM Dusk through 9 PM Demon time to 11 PM (reaching 12 AM midnight only when Sloth decides the match), ring-out respawn at the opposite edge with 2 s immobility, Demon Time flag (rounds 4-6), scoring, round wins, match end.
 - **Loadout UI** that equips 1 Style + 1 Weapon onto the player's **own** avatar (never replaces it).
 - **Minimal Dusk Plaza lobby** with just the **1v1 Duel Pad** and the **1v1 vs. Bot Pad**.
 
@@ -42,7 +42,6 @@ Project: `E:\Roblox Games\SlothPVP\` (Rojo project, branch `milestone-1`). The s
 - Sloth tiebreaker screen (you may track the stats; no screen).
 - 2v2 / 3v3 and extra pads.
 - Sin Tokens (**our proposal, not in the design doc**), daily quests, cosmetics shop, monetization of any kind.
-- The undefined "Taser" weapon.
 
 ## 2. Existing scaffold
 
@@ -51,7 +50,7 @@ Project: `E:\Roblox Games\SlothPVP\` (Rojo project, branch `milestone-1`). The s
 | `src/shared/init.luau` | `ReplicatedStorage.Shared` (ModuleScript) | re-exports Tuning, Styles, Weapons, Modes |
 | `src/shared/Config/Tuning.luau` | | all numeric tuning (tier -> number maps) |
 | `src/shared/Config/Styles.luau` | | 6 Styles with tiers + roll kind |
-| `src/shared/Config/Weapons.luau` | | 5 Weapons with tiers + special fields |
+| `src/shared/Config/Weapons.luau` | | 6 Weapons with tiers + special fields |
 | `src/shared/Config/Modes.luau` | | Greed/Lust/Wrath -> stage + demon variant |
 | (project file) | `ReplicatedStorage.Remotes` | SwingRequest, RollRequest, KnockbackImpulse, RoundState, VoteMode, LoadoutSelect (RemoteEvent); SyncStats (UnreliableRemoteEvent) |
 | `src/server/MatchManager.server.luau` | `ServerScriptService.Server.MatchManager` | bootstrap + match loop |
@@ -163,6 +162,7 @@ All numbers come from `src/shared/Config/Tuning.luau` (defaults below). Change t
 - Drain per second: Low stamina **25**, Medium **17**, High **12**.
 - Acceleration **90** studs/s^2, deceleration **120** studs/s^2, turn **540** deg/s.
 - Attacking does **not** consume stamina.
+- **Movement feel A/B toggle:** the acceleration, deceleration and turn-speed values sit behind the flag `Movement.jukeInertia` in `src/shared/Config/Tuning.luau`, **on by default**. With it on, velocity ramps toward the target at the rates above and facing turns at 540 deg/s. With it off, movement snaps instantly to the target velocity and facing (CCL ramp times go to zero and the facing constraint becomes rigid). Flip it in `Tuning`, or at runtime from Studio with `workspace:SetAttribute("JukeInertia", false)`; the attribute replicates and the server is authoritative, so the server and every client read the same value. Delete the attribute to fall back to the config default.
 
 | Style | Speed | Roll | Stamina | Roll behaviour (M1) |
 | --- | --- | --- | --- | --- |
@@ -186,9 +186,10 @@ Power -> knockback speed / up: Low **30 / 6**, Medium **55 / 12**, High **85 / 2
 | --- | --- | --- | --- | --- | --- |
 | Stop Sign | High | Narrow | High | Medium | tip hits use full reach |
 | Feather Duster | High | Narrow | Medium | Low | **kills momentum**: victim's horizontal velocity is zeroed before a small push |
-| Cymbals | Medium | 180 | Low | Low | soundwave hitbox at the centre (radius ~4) lingers **0.5 s**, re-checked every ~0.1 s on the server; each victim hit once per swing |
+| Scissors | Medium | Slice (24°) | Low | Low | thin slice: the narrowest arc in the game, with low knockback |
+| Cymbals | Low | 180 | Low | Medium | soundwave hitbox at the centre (radius ~4) lingers **0.5 s**, re-checked every ~0.1 s on the server; each victim hit once per swing |
 | Box Fan | Low | Wide | Medium | High | gust VFX |
-| Hose | Medium | Decent | High | High | **1 s windup** before firing, reload **2.5 s** |
+| Hose | Medium | Decent | High | High | **1 s windup** before firing, **downtime** **2.5 s** |
 
 ### 4.3 Arena + Greed
 - Closed circular stage, radius **60**, with a low rim/edge so falling off is possible (no walls).
@@ -224,10 +225,9 @@ Power -> knockback speed / up: Low **30 / 6**, Medium **55 / 12**, High **85 / 2
 - `KnockbackImpulse`, `RoundState`, `SyncStats`: server -> client only.
 
 ## 5. Resolved doc gaps (defaults)
-- **Taser**: undefined in the doc; omitted.
-- **Midnight**: the doc says "12 PM Midnight"; it means **12 AM** (ClockTime 0).
+- **Midnight**: the doc says "12 PM Midnight"; it means **12 AM** (ClockTime 0). Design doc v2 reserves midnight for when Sloth decides the match, so the clock only reaches it on a tie; otherwise it stops at 11 PM.
 - **Roll at 0 stamina**: allowed (cooldown 0.6 s).
-- **Tie after round 6**: draw in M1.
+- **Tie after round 6**: Sloth decides it (least effort across distance, swings and rolls, best two of three).
 - **Numeric tiers**: see Tuning defaults above; adjust after playtesting.
 
 ## 6. Verification (required)
@@ -242,7 +242,8 @@ Power -> knockback speed / up: Low **30 / 6**, Medium **55 / 12**, High **85 / 2
 - [ ] Movement has acceleration and turn inertia (no instant snapping); juking feels responsive.
 - [ ] Auto-sprint drains stamina while moving; at 0 stamina speed is 70%; standing still refills 0 -> 100 in ~2.5 s for every Style.
 - [ ] Rolling sets stamina to 0; attacking doesn't use stamina.
-- [ ] All 5 Weapons work with their reach/arc/weight/power and specials (Duster momentum kill, Cymbals 0.5 s lingering soundwave, Hose 1 s windup + slow reload).
+- [ ] All 6 Weapons work with their reach/arc/weight/power and specials (Duster momentum kill, Scissors thin slice, Cymbals 0.5 s lingering soundwave, Hose 1 s windup + slow downtime).
+- [ ] The movement A/B toggle (`Movement.jukeInertia`, on by default) switches acceleration, deceleration and turn speed on and off, and `Workspace:SetAttribute("JukeInertia", false)` flips it at runtime.
 - [ ] Hit detection uses OverlapParams spatial queries on the server; no `.Touched` attack code anywhere.
 - [ ] Every client -> server remote is validated (types, rate limit, cooldown, state).
 - [ ] Knockback feels instant on the victim; server decides hits.

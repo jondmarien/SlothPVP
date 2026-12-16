@@ -4,8 +4,9 @@
 
 local Tuning = require(script.Parent.Tuning)
 
--- The undefined "Taser" from the design doc is intentionally omitted for Milestone 1.
-export type WeaponId = "StopSign" | "FeatherDuster" | "Cymbals" | "BoxFan" | "Hose"
+-- Six Weapons from design doc v2. Reach sets hitbox length and arc width, weight sets swing timing,
+-- power sets knockback. Scissors is the thin slice: medium reach, but a narrow arc.
+export type WeaponId = "StopSign" | "FeatherDuster" | "Scissors" | "Cymbals" | "BoxFan" | "Hose"
 
 export type WeaponDefinition = {
 	id: WeaponId,
@@ -42,13 +43,23 @@ local Weapons: { [WeaponId]: WeaponDefinition } = {
 		description = "Slender polearm with barely any knockback; reduces the enemy's momentum.",
 		killsMomentum = true,
 	},
+	Scissors = {
+		id = "Scissors",
+		displayName = "Scissors",
+		reach = "Medium",
+		-- Passable length, but only a thin slice: the narrowest arc of any weapon.
+		arc = "Slice",
+		weight = "Low",
+		power = "Low",
+		description = "Giant two-handed scissors; passable length and a thin slice with low knockback.",
+	},
 	Cymbals = {
 		id = "Cymbals",
 		displayName = "Cymbals",
-		reach = "Medium",
+		reach = "Low",
 		arc = "Half",
 		weight = "Low",
-		power = "Low",
+		power = "Medium",
 		description = "180-degree clap; a soundwave at the centre lingers as a disjointed hitbox.",
 		lingerSeconds = 0.5,
 	},
@@ -68,7 +79,7 @@ local Weapons: { [WeaponId]: WeaponDefinition } = {
 		arc = "Decent",
 		weight = "High",
 		power = "High",
-		description = "Fires all at once after a 1s windup, then a painfully slow reload.",
+		description = "A decent cone that fires all at once, after a 1s windup and a painfully slow downtime.",
 		windupSeconds = 1,
 		reloadSeconds = 2.5,
 	},

@@ -110,14 +110,14 @@ local track = panel("Track", 16, 36, 286, 12, C.slate, bar)
 local fill = panel("Energy", 0, 0, 286, 12, C.mint, track)
 local open = button(screen, "Loadout", "LOADOUT", 0, 0, 162, 46, C.gold)
 pin(open, 0.5, 1, 0, -82)
-local menu = panel("Kit", 0, 0, 538, 418, C.ink)
+local menu = panel("Kit", 0, 0, 538, 486, C.ink)
 pin(menu, 0.5, 0.5, 0, 0)
 menu.Visible = false
 label(menu, "CHOOSE YOUR LOADOUT", 12, 12, 514, 36, 22, C.cream)
 label(menu, "MOVEMENT", 18, 49, 244, 28, 14, C.mint)
 label(menu, "WEAPON", 276, 49, 244, 28, 14, C.gold)
 local selectedStyle, selectedWeapon = "Caveman", "StopSign"
-local details = label(menu, "", 12, 350, 514, 55, 14, C.cream)
+local details = label(menu, "", 12, 398, 514, 78, 14, C.cream)
 details.TextWrapped = true
 local choices: { [string]: TextButton } = {}
 local function refresh()
@@ -138,7 +138,7 @@ end
 for col, ids in
 	{
 		{ "Unicycle", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
-		{ "StopSign", "FeatherDuster", "Cymbals", "BoxFan", "Hose" },
+		{ "StopSign", "FeatherDuster", "Scissors", "Cymbals", "BoxFan", "Hose" },
 	}
 do
 	for i, id in ids do
@@ -163,7 +163,7 @@ do
 		end)
 	end
 end
-local equip = button(menu, "Equip", "EQUIP", 276, 305, 244, 39, C.cream)
+local equip = button(menu, "Equip", "EQUIP", 276, 350, 244, 39, C.cream)
 local function toggle(show: boolean)
 	menu.Visible = show
 	open.Visible = not show
@@ -211,6 +211,7 @@ type Snapshot = {
 	isDemonTime: boolean?,
 	trap: string?,
 	result: string?,
+	sloth: boolean?,
 }
 local state: Snapshot = { phase = "Lobby", round = 0 }
 local lock = 0
@@ -243,11 +244,11 @@ local function render(s: Snapshot)
 	end
 	open.Visible = lobby and not menu.Visible
 	controls()
-	present(s.round, s.phase, s.trap or "CLOSED")
+	present(s.round, s.phase, s.trap or "CLOSED", s.sloth)
 	heading.TextColor3 = if s.isDemonTime then C.coral else C.gold
 	heading.Text = if lobby
 		then "D U S K    P L A Z A"
-		elseif s.phase == "Result" then "MIDNIGHT    /    FINAL"
+		elseif s.phase == "Result" then (if s.sloth then "MIDNIGHT    /    SLOTH" else "FINAL    /    11 PM")
 		else string.format(
 			"%s    /    GREED    /    %d OF %d    /    %d PM",
 			if s.isDemonTime then "DEMON TIME" else "ARENA",

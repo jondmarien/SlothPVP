@@ -14,7 +14,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opp
 2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
 3. Collect glowing apples. An apple becomes collectible one second after it drops. Up to two can be on the arena at once.
 4. Watch for **Centre opening**. The door flashes and sounds a warning for two seconds, then opens for three seconds. The cycle repeats every 12 seconds.
-5. Win rounds by collecting more apples than your opponent. The player with more round wins at midnight wins the match. A tied match ends in a draw.
+5. Win rounds by collecting more apples than your opponent. The player with more round wins wins the match. A match drawn after six rounds goes to Sloth, which is the only time the clock reaches midnight.
 
 | Dusk Plaza | The centre trap |
 | --- | --- |
@@ -34,6 +34,23 @@ All six rounds use **Greed** on **ARENA**. Demon Time begins in round four at 9 
 
 Moving drains stamina. At zero stamina, you move at **70% speed**. Standing still refills the bar in **2.5 seconds**. You can roll even at zero stamina. Every roll empties the bar and has a 0.6-second cooldown. You can still get hit during a roll. Attacks cost no stamina.
 
+### Movement feel A/B toggle
+
+Acceleration, deceleration and turn speed are switchable so their effect on juking can be compared directly. The flag is `Movement.jukeInertia` in [Tuning](src/shared/Config/Tuning.luau) and is **on by default**.
+
+| `jukeInertia` | What happens |
+| --- | --- |
+| `true` (default) | Velocity ramps toward the target at `acceleration` 90 / `deceleration` 120 studs/s², and facing turns at `turnSpeedDegrees` 540°/s. The Character Controller Library gets matching ramp times. |
+| `false` | Movement snaps instantly to the target velocity, and facing snaps to the movement direction. Ramp times go to zero and the facing constraint becomes rigid. |
+
+To flip it in Studio without touching code, set an attribute on Workspace:
+
+```lua
+workspace:SetAttribute("JukeInertia", false)
+```
+
+Attributes replicate from the server, and the server is authoritative, so it and every client resolve the same value. Delete the attribute to fall back to the config value. The attribute name lives in `Movement.jukeInertiaAttribute`.
+
 ## Loadouts
 
 Speed is measured in studs per second, roll distance in studs and stamina drain in points per second out of 100.
@@ -51,7 +68,8 @@ Speed is measured in studs per second, roll distance in studs and stamina drain 
 | --- | ---: | ---: | --- | --- | --- |
 | Stop Sign | 12 | 40° | High | Medium | Narrow swing with full reach at the tip |
 | Feather Duster | 12 | 40° | Medium | Low | Clears horizontal momentum before a small push |
-| Cymbals | 8 | 180° | Low | Low | A soundwave lingers for 0.5 seconds. Each swing hits once per opponent. |
+| Scissors | 8 | 24° | Low | Low | Passable length but a thin slice: the narrowest arc in the game, with low knockback |
+| Cymbals | 5 | 180° | Low | Medium | A soundwave lingers for 0.5 seconds. Each swing hits once per opponent. |
 | Box Fan | 5 | 130° | Medium | High | Wide, short-range gust |
 | Hose | 8 | 80° | High | High | One-second windup and a 2.5-second reload |
 
@@ -84,12 +102,13 @@ stylua --check src
 rojo build tests.project.json -o M1-Tests.rbxl
 ```
 
-Open **M1-Tests.rbxl** in Studio, press **Play** and look for `M1 simulation checks passed: 6 styles, 5 weapons` in Output. The test project runs separately from the game.
+Open **M1-Tests.rbxl** in Studio, press **Play** and look for `M1 simulation checks passed: 6 styles, 6 weapons` in Output. The test project runs separately from the game.
 
 | Check | Result |
 | --- | --- |
 | Rojo, Selene and StyLua | Passed with zero lint errors or warnings |
-| Simulation checks | Passed for all six styles and five weapons |
+| Simulation checks | M1 passed for all six styles; the suite now covers six weapons, the A/B toggle and Sloth. Re-run **M1-Tests.rbxl** in Studio to confirm the new checks. |
+| Movement A/B logic | Passed 19 offline assertions on the shared Motion and Sloth modules |
 | Solo practice | Completed six rounds and returned to the lobby with the bot and apples removed |
 | Synced Classic Movement | Verified running, exhaustion, roll distance, ring-outs and round-four Demon Time |
 | Two-client duel, touch and controller layouts, High-Fidelity | Still to test |
@@ -133,11 +152,9 @@ The design calls for a random first mode. After each round the loser picks the n
 | Stage | Mode | Demon Time variant |
 | --- | --- | --- |
 | ARENA | **Greed** uses the current apple race. | **Gluttony** increases the player’s size every two apples. A hit knocks out one stage of growth without costing points. |
-| OBBY | **Lust** is tag through an obstacle course. A tag swaps roles and freezes the tagged player at the edge for two seconds. A tag in the final ten seconds adds 15 seconds. Most time as Satisfied wins, with ties going to the player who finished Satisfied. | **Envy** grants infinite stamina while the opponent is Satisfied and halves cooldowns while the opponent is Lovestruck. |
+| OBBY | **Lust** is tag through an obstacle course. A tag swaps roles and freezes the tagged player at the edge for two seconds. If nobody is tagged for 15 seconds, Lovestruck auto-swaps; a tag inside the final ten seconds resets that timer to 15 seconds. Whoever was Satisfied the most wins, with ties going to the player who finished Satisfied. | **Envy** grants double stamina regen while the opponent is Satisfied and halves weapon cooldowns while the opponent is Lovestruck. |
 | ROYALE | **Wrath** adds a shrinking rim and projectiles. Oil slows movement, Glue blocks jumping and Shocked blocks swings. Falling costs a point. | **Pride** disables jumping for the leader. |
 
-The planned **Sloth** tiebreaker rewards the player who travelled less, swung fewer times or rolled less often across the match. Winning two of those three comparisons breaks the tie. M1 tracks the stats but awards a draw.
-
-The Taser remains undefined in the design and is excluded from M1.
+The planned **Sloth** tiebreaker rewards the player who travelled less, swung fewer times or rolled less often across the match. Winning two of those three comparisons breaks the tie, and midnight on the clock is reserved for a match that reaches it.
 
 </details>

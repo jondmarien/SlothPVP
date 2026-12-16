@@ -17,4 +17,6 @@ local root = findShared()
 return table.freeze({
 	Config = require(root),
 	Simulation = require(root:WaitForChild("Simulation") :: ModuleScript),
+	Motion = require(root:WaitForChild("Motion") :: ModuleScript),
+	Sloth = require(root:WaitForChild("Sloth") :: ModuleScript),
 })

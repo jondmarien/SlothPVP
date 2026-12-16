@@ -7,7 +7,7 @@ export type SpeedTier = "Low" | "Medium" | "High"
 export type RollTier = "Low" | "Medium" | "Long"
 export type StaminaTier = "Low" | "Medium" | "High"
 export type ReachTier = "Low" | "Medium" | "High"
-export type ArcTier = "Narrow" | "Decent" | "Wide" | "Half"
+export type ArcTier = "Slice" | "Narrow" | "Decent" | "Wide" | "Half"
 export type WeightTier = "Low" | "Medium" | "High"
 export type PowerTier = "Low" | "Medium" | "High"
 
@@ -22,6 +22,16 @@ local Tuning = {
 		deceleration = 120,
 		-- How fast the character turns to face its move direction, in degrees/s (turn inertia).
 		turnSpeedDegrees = 540,
+		-- A/B toggle for the juking feel. true = acceleration, deceleration and turn speed apply (the
+		-- default). false = movement snaps instantly to the target velocity and facing. Flip it here, or
+		-- at runtime with Workspace:SetAttribute("JukeInertia", false); the attribute is replicated, so
+		-- the server and every client resolve the same value.
+		jukeInertia = true,
+		jukeInertiaAttribute = "JukeInertia",
+		-- Turn rate used instead of turnSpeedDegrees while jukeInertia is off. Rigid facing does not use
+		-- it, but the Character Controller Library does; at 60 Hz this turns 600 degrees per frame, so
+		-- facing lands in a single step.
+		snapTurnSpeedDegrees = 36000,
 	},
 
 	Stamina = {
@@ -48,8 +58,10 @@ local Tuning = {
 	Weapon = {
 		-- Hitbox length in front of the attacker, in studs.
 		reach = table.freeze({ Low = 5, Medium = 8, High = 12 } :: { [ReachTier]: number }),
-		-- Full swing arc in degrees.
-		arcDegrees = table.freeze({ Narrow = 40, Decent = 80, Wide = 130, Half = 180 } :: { [ArcTier]: number }),
+		-- Full swing arc in degrees. Slice is the thin cut Scissors makes.
+		arcDegrees = table.freeze({ Slice = 24, Narrow = 40, Decent = 80, Wide = 130, Half = 180 } :: {
+			[ArcTier]: number,
+		}),
 		-- Seconds from swing start until the hitbox is checked (startup).
 		startup = table.freeze({ Low = 0.12, Medium = 0.22, High = 0.35 } :: { [WeightTier]: number }),
 		-- Seconds after a swing before the next one can start (recovery + cooldown).
@@ -75,8 +87,10 @@ local Tuning = {
 		plazaHeight = 3,
 		roundSeconds = 60,
 		firstDemonTimeRound = 4,
-		-- ClockTime per round: 6 PM, 7 PM, 8 PM, 9 PM (Demon Time), 10 PM, 11 PM; ends at 12 AM (midnight = 0).
+		-- ClockTime per round: 6 PM Dusk, 7 PM, 8 PM, 9 PM (Demon time), 10 PM, 11 PM.
 		clockTimes = table.freeze({ 18, 19, 20, 21, 22, 23 }),
+		-- 12 AM. Only shown when the match is tied after six rounds and Sloth decides it; otherwise the
+		-- clock stops at the final round's hour (11 PM).
 		endClockTime = 0,
 		atmosphereTweenSeconds = 4,
 		-- Ring-out: respawn at the opposite edge, immobile for this long.
@@ -115,6 +129,19 @@ local Tuning = {
 		appleArmSeconds = 1, -- apple animates for 1s before it can be picked up
 		appleSpawnInterval = 2,
 		applePickupRadius = 4,
+	},
+
+	Lust = {
+		-- No tag for this long and Lovestruck auto-swaps to the other player.
+		autoSwapSeconds = 15,
+		-- A tag inside the final this-many seconds RESETS the timer to autoSwapSeconds (design doc v2).
+		finalStretchSeconds = 10,
+		-- The tagged player is blown to the edge and frozen for this long.
+		tagImmobileSeconds = 2,
+		-- Demon Time ENVY: Satisfied gives the opponent Enraged (double stamina regen), Lovestruck gives
+		-- the opponent Spiteful (half weapon cooldown).
+		enragedStaminaMultiplier = 2,
+		spitefulCooldownMultiplier = 0.5,
 	},
 }
 

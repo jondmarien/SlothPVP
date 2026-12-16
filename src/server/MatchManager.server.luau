@@ -7,6 +7,7 @@ local Sim = require(RS.SlothModules).Simulation
 local Stage = require(script.Parent.Stage)
 local Fighters = require(script.Parent.Fighters)
 local Bot = require(script.Parent.BotService)
+local Sloth = require(RS.SlothModules).Sloth
 local strike = require(script.Parent.CombatService)
 local Greed = require(script.Parent.Modes.GreedMode)
 local Types = require(script.Parent.Modes.ModeInterface)
@@ -20,6 +21,7 @@ local padTime: { [Player]: { part: Part, since: number } } = {}
 local pair: { Fighter } = {}
 local round, deadline, started, nextSync, sequence = 0, 0, 0, 0, 0
 local phase, trap, result = "Lobby", "CLOSED", ""
+local sloth = false
 local mode: Types.Mode? = nil
 local brain: typeof(Bot.new())? = nil
 local move, roll, attack = Vector3.zero, false, false
@@ -48,6 +50,7 @@ local function sendState()
 				isDemonTime = round >= M.firstDemonTimeRound,
 				trap = trap,
 				result = result,
+				sloth = sloth,
 			})
 		end
 	end
@@ -119,11 +122,16 @@ local function endRound()
 	end
 	clearRound()
 	phase = "Break"
+	sloth = false
 	if round == M.rounds then
 		phase = "Result"
-		result = if a.wins == b.wins
-			then "Match drawn"
-			else (if a.wins > b.wins then a.name else b.name) .. " wins the match"
+		if a.wins ~= b.wins then
+			result = (if a.wins > b.wins then a.name else b.name) .. " wins the match"
+		else
+			-- Design doc v2: a tie after six rounds is Sloth's decision, and midnight is reserved for it.
+			sloth = true
+			result = Sloth.decide(a.name, a, b.name, b)
+		end
 	end
 	deadline = workspace:GetServerTimeNow() + M.intermission
 	resetSpawns(M.intermission, false)

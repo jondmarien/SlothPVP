@@ -3,7 +3,6 @@ local Modules = require(game.ReplicatedStorage.SlothModules)
 local S = Modules.Config
 local Sim = Modules.Simulation
 local Equip = require(script.Parent.Equipment)
-local M = S.Tuning.Movement
 local Fighters = {}
 
 export type Fighter = {
@@ -55,10 +54,10 @@ function Fighters.new(c: Model, p: Player?, style: string, weapon: string): Figh
 	face.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	face.Attachment0 = anchor
 	face.MaxTorque = math.huge
-	face.MaxAngularVelocity = math.rad(M.turnSpeedDegrees)
 	face.Responsiveness = 60
 	face.CFrame = root.CFrame.Rotation
 	face.Parent = root
+	Sim.applyFacing({ root = root, hum = hum, drive = drive, face = face })
 	-- Avatar Settings can provision the controller after CharacterAdded.
 	if p then
 		task.spawn(function()
