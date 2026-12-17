@@ -1,7 +1,17 @@
 --!strict
 local rgb = Color3.fromRGB
-local function sky(r: number, g: number, b: number, decay: Color3, haze: number, density: number)
-	return table.freeze({ Color = rgb(r, g, b), Decay = decay, Haze = haze, Density = density })
+-- Playtest clock colors shared by the sky, arena accents and clock text.
+local clock = table.freeze({
+	rgb(255, 220, 65),
+	rgb(255, 151, 43),
+	rgb(255, 88, 12),
+	rgb(255, 42, 35),
+	rgb(167, 18, 22),
+	rgb(220, 20, 60),
+	rgb(0, 0, 0),
+})
+local function sky(color: Color3, decay: Color3, haze: number, density: number)
+	return table.freeze({ Color = color, Decay = decay, Haze = haze, Density = density, Glare = 0.2 })
 end
 return table.freeze({
 	ink = rgb(21, 22, 43),
@@ -20,13 +30,15 @@ return table.freeze({
 		Zombie = rgb(156, 235, 99),
 		Caveman = rgb(235, 170, 103),
 	}),
+	clock = clock,
+	midnightAura = clock[6],
 	sky = table.freeze({
-		sky(255, 190, 148, rgb(255, 132, 143), 1.4, 0.32),
-		sky(255, 165, 168, rgb(235, 97, 143), 1.6, 0.34),
-		sky(223, 150, 202, rgb(134, 80, 185), 1.8, 0.36),
-		sky(255, 85, 100, rgb(172, 22, 52), 2.6, 0.43),
-		sky(148, 121, 229, rgb(87, 57, 157), 2, 0.39),
-		sky(88, 123, 206, rgb(34, 48, 115), 1.9, 0.38),
-		sky(52, 68, 128, rgb(15, 17, 46), 1.7, 0.4),
+		sky(clock[1], rgb(255, 157, 65), 1.4, 0.32),
+		sky(clock[2], rgb(239, 92, 44), 1.6, 0.34),
+		sky(clock[3], rgb(195, 50, 30), 1.8, 0.36),
+		sky(clock[4], rgb(151, 18, 38), 2.6, 0.43),
+		sky(clock[5], rgb(91, 9, 24), 2, 0.39),
+		sky(clock[6], rgb(71, 5, 28), 1.9, 0.38),
+		sky(clock[7], clock[6], 1.7, 0.4),
 	}),
 })

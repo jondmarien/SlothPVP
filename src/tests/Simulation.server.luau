@@ -4,7 +4,10 @@ local Run = game:GetService("RunService")
 local Modules = require(game.ReplicatedStorage.SlothModules)
 local S = Modules.Config
 local Sim = Modules.Simulation
-local strike = require(game.ServerScriptService.CombatService)
+-- The test place maps CombatService directly. A Studio playtest of the game nests it under Server.
+local services = game:GetService("ServerScriptService")
+local server = services:FindFirstChild("Server") or services
+local strike = require(server:WaitForChild("CombatService") :: ModuleScript)
 local T = S.Tuning
 local function rig(x: number): Modules.Body
 	local model = Instance.new("Model")
@@ -47,12 +50,25 @@ local function exercise()
 		close(a.drive.PlaneVelocity.X, T.Movement.speed[style.speed])
 		Sim.step(a, 10, Vector3.xAxis, false, false)
 		close(a.drive.PlaneVelocity.X, T.Movement.speed[style.speed] * 0.7)
-		Sim.step(a, 2.5, Vector3.zero, false, false)
+		for _ = 1, 3 do
+			Sim.step(a, 0.4, Vector3.zero, false, false)
+			close(a.root:GetAttribute("Energy"), 0)
+			Sim.step(a, 1 / 60, Vector3.xAxis, false, false)
+		end
+		Sim.step(a, 0.5, Vector3.zero, false, false)
+		close(a.root:GetAttribute("Energy"), 0)
+		Sim.step(a, 0.5, Vector3.zero, false, false)
+		close(a.root:GetAttribute("Energy"), 50)
+		Sim.step(a, 0.5, Vector3.zero, false, false)
 		close(a.root:GetAttribute("Energy"), 100)
 		Sim.step(a, 1 / 60, Vector3.xAxis, true, false)
 		close(a.root:GetAttribute("Energy"), 0)
+		close(a.face.CFrame.LookVector.X, 1)
 		local seconds = a.root:GetAttribute("RollUntil") - time()
 		close(a.drive.PlaneVelocity.X * seconds, T.Roll.distance[style.roll])
+		a.root:SetAttribute("RollUntil", time())
+		Sim.step(a, 0.6, Vector3.zero, false, false)
+		close(a.root:GetAttribute("Energy"), 10)
 		reset(id, "StopSign")
 		a.root:SetAttribute("Energy", 0)
 		Sim.step(a, 1 / 60, Vector3.xAxis, true, false)
@@ -92,11 +108,51 @@ local function exercise()
 		if w.lingerSeconds then
 			close(a.root:GetAttribute("WaveUntil") - time(), w.lingerSeconds)
 			b.root.CFrame = frame * CFrame.new(0, 0, -4)
+			a.root:SetAttribute("WaveUntil", time() + 0.05)
 			a.root:SetAttribute("WaveNext", time())
 			assert(strike(a, b), "missed wave")
 			assert(not strike(a, b), "repeated wave")
 		end
 	end
+end
+local function combatChecks()
+	-- The Duster removes carried momentum, so any sideways motion would be a resumed roll.
+	reset("Astronaut", "FeatherDuster")
+	Sim.step(b, 1 / 60, Vector3.xAxis, true, false)
+	assert(b.root:GetAttribute("RollUntil") > time(), "target is rolling")
+	a.root:SetAttribute("StrikeAt", time())
+	assert(strike(a, b), "a roll has no invulnerability")
+	close(b.root:GetAttribute("RollUntil"), 0)
+	b.root:SetAttribute("PushUntil", time())
+	Sim.step(b, 1 / 60, Vector3.zero, false, false)
+	close(b.drive.PlaneVelocity.X, 0)
+
+	reset("Caveman", "StopSign")
+	Sim.reset(
+		b,
+		b.root.CFrame,
+		T.Match.ringOutImmobileSeconds,
+		true,
+		"Caveman",
+		"StopSign",
+		T.Match.ringOutInvulnSeconds
+	)
+	close(b.root:GetAttribute("LockUntil") - time(), 1)
+	close(b.root:GetAttribute("InvulnerableUntil") - time(), 2)
+	Sim.step(b, 1, Vector3.xAxis, false, false)
+	close(b.drive.PlaneVelocity.Magnitude, 0)
+	b.root:SetAttribute("LockUntil", time())
+	Sim.step(b, 1, Vector3.xAxis, false, false)
+	assert(b.drive.PlaneVelocity.X > 0, "can move while protected")
+	a.root:SetAttribute("StrikeAt", time())
+	assert(not strike(a, b), "protected fighter cannot be hit")
+	close(b.root:GetAttribute("HitAt"), 0)
+	b.root:SetAttribute("InvulnerableUntil", time())
+	a.root:SetAttribute("StrikeAt", time())
+	assert(strike(a, b), "hit allowed as protection ends")
+	b.root:SetAttribute("InvulnerableUntil", time() + 2)
+	reset("Caveman", "StopSign")
+	close(b.root:GetAttribute("InvulnerableUntil"), 0)
 end
 -- Weapon data from design doc v2 and the pure movement / tiebreaker logic behind the A/B toggle.
 local function pureChecks()
@@ -112,6 +168,14 @@ local function pureChecks()
 	assert(S.Weapons.Cymbals.reach == "Low" and S.Weapons.Cymbals.power == "Medium", "Cymbals tiers")
 	assert(S.Tuning.Lust.autoSwapSeconds == 15, "Lust auto-swap")
 	assert(S.Tuning.Lust.finalStretchSeconds == 10, "Lust final stretch")
+	assert(S.Tuning.Lust.finalResetSeconds == 18, "Lust final tag resets to 18 seconds")
+	assert(S.Tuning.Lust.tagImmobileSeconds == 2, "tag immobility unchanged")
+	assert(#S.Theme.clock == T.Match.rounds + 1, "clock palette includes midnight")
+	for i, color in S.Theme.clock do
+		assert(S.Theme.sky[i].Color == color, "sky follows clock " .. i)
+	end
+	local midnight = S.Theme.sky[T.Match.rounds + 1]
+	assert(midnight.Color == Color3.new(0, 0, 0) and midnight.Decay == S.Theme.midnightAura, "midnight sky")
 
 	local M = Modules.Motion
 	local on =
@@ -145,7 +209,7 @@ local function pureChecks()
 	assert(Sim.jukeInertia() == false, "attribute turns it off")
 	reset("Caveman", "StopSign")
 	Sim.step(a, 1 / 60, Vector3.xAxis, false, false)
-	close(a.drive.PlaneVelocity.X, T.Movement.speed.Caveman)
+	close(a.drive.PlaneVelocity.X, T.Movement.speed[S.Styles.Caveman.speed])
 	workspace:SetAttribute("JukeInertia", nil)
 	assert(Sim.jukeInertia() == true, "attribute removed restores config")
 	reset("Caveman", "StopSign")
@@ -168,11 +232,15 @@ local function pureChecks()
 	assert(strike(a, b), "Scissors straight hit")
 	close(-b.root:GetAttribute("Push").Z, T.Weapon.knockbackSpeed.Low)
 
-	-- The Cymbals wave stays inside the clap that made it. With Low reach (5) the 4-stud wave
-	-- would otherwise reach 6.5 studs forward and 1.5 studs behind the attacker.
+	-- The direct clap still covers 180 degrees. Only the lingering wave uses the narrower cone.
 	local cymbals = S.Weapons.Cymbals
 	local reach = T.Weapon.reach[cymbals.reach]
 	close(reach, 5)
+	reset("Caveman", "Cymbals")
+	b.root.CFrame = frame * CFrame.new(3, 0, -1)
+	a.root:SetAttribute("StrikeAt", time())
+	assert(strike(a, b), "wide direct clap")
+	close(a.root:GetAttribute("WaveUntil"), 0)
 	-- Fire a clap that hits nothing, so only the lingering wave is live.
 	local linger = cymbals.lingerSeconds or 0.5
 	local function clap(): ()
@@ -180,23 +248,49 @@ local function pureChecks()
 		b.root.CFrame = frame * CFrame.new(0, 0, -reach - 3)
 		a.root:SetAttribute("StrikeAt", time())
 		assert(not strike(a, b), "clap misses past reach")
-		a.root:SetAttribute("WaveUntil", time() + linger)
+		close(a.root:GetAttribute("WaveUntil") - time(), linger)
 	end
-	-- Inside the intended area: a delayed hit still lands.
+	local function sample(elapsed: number): boolean
+		a.root:SetAttribute("WaveUntil", time() + (linger - elapsed))
+		a.root:SetAttribute("WaveNext", time())
+		return strike(a, b, 1 / 60)
+	end
 	clap()
 	b.root.CFrame = frame * CFrame.new(0, 0, -3)
-	a.root:SetAttribute("WaveNext", time())
-	assert(strike(a, b), "wave hits inside reach")
+	assert(not sample(0.1), "wave has not reached three studs yet")
+	a.root.CFrame = frame * CFrame.new(10, 0, 0) * CFrame.Angles(0, math.pi, 0)
+	assert(sample(0.4), "wave expands from the original clap")
+	close(a.root:GetAttribute("WaveUntil"), 0)
+	clap()
+	b.root.CFrame = frame * CFrame.new(3, 0, -1)
+	assert(not sample(0.4), "outside the wave cone")
+	b.root.CFrame = frame * CFrame.new(2, 0, -2)
+	assert(sample(0.45), "on the 45 degree half-angle")
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 3, -1)
+	assert(not sample(0.4), "above the wave cone")
+	b.root.CFrame = frame * CFrame.new(0, 0, -reach)
+	assert(sample(linger), "wave reaches the limit on its last sample")
+	assert(not strike(a, b), "no second hit after the final sample")
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 0, -reach)
+	assert(sample(linger + 0.005), "the last step can straddle the deadline")
+	assert(not strike(a, b), "last step consumes the wave")
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 0, -2)
+	assert(not sample(linger + 0.05), "expired wave cannot hit")
+	clap()
+	b.root.CFrame = frame * CFrame.new(0, 0, -2)
+	b.root:SetAttribute("InvulnerableUntil", time() + 1)
+	assert(not sample(0.4), "respawn protection blocks a wave")
 	-- Beyond reach: no delayed hit from the wave.
 	clap()
 	b.root.CFrame = frame * CFrame.new(0, 0, -6)
-	a.root:SetAttribute("WaveNext", time())
-	assert(not strike(a, b), "wave does not reach past the weapon")
+	assert(not sample(0.49), "wave does not reach past the weapon")
 	-- Behind the attacker: no delayed hit from the wave.
 	clap()
 	b.root.CFrame = frame * CFrame.new(0, 0, 1)
-	a.root:SetAttribute("WaveNext", time())
-	assert(not strike(a, b), "wave does not reach behind")
+	assert(not sample(0.49), "wave does not reach behind")
 
 	-- Sloth: the fighter who used less effort takes best two of three.
 	local Sloth = Modules.Sloth
@@ -220,6 +314,7 @@ Run:BindToSimulation(function()
 	end
 	ran = true
 	exercise()
+	combatChecks()
 	pureChecks()
 	print("M1 simulation checks passed: 6 styles, 6 weapons")
 end, Enum.StepFrequency.Hz60)

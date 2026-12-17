@@ -21,7 +21,7 @@ local function ping(speed: number)
 end
 -- `sloth` is true only when the match is drawn after six rounds and Sloth decides it. Midnight is
 -- reserved for that case; otherwise the clock stops at the final round's hour.
-return function(round: number, phase: string, trap: string, sloth: boolean?)
+local function roundPresentation(round: number, phase: string, trap: string, sloth: boolean?, heading: TextLabel)
 	if trap == "WARNING" and lastTrap ~= trap then
 		ping(1.4)
 	end
@@ -32,12 +32,15 @@ return function(round: number, phase: string, trap: string, sloth: boolean?)
 		return
 	end
 	last = index
+	heading.TextColor3 = C.clock[index]
+	heading.BackgroundColor3 = C.cream
+	heading.BackgroundTransparency = if index > M.firstDemonTimeRound then 0 else 1
+	heading.TextStrokeColor3 = if midnight then C.midnightAura else C.ink
+	heading.TextStrokeTransparency = if midnight then 0 else 1
 	local duration = TweenInfo.new(M.atmosphereTweenSeconds)
-	local clock = if midnight then 24 + M.endClockTime else M.clockTimes[math.max(index, 1)]
-	Tween
-		:Create(Lighting, duration, { ClockTime = clock, Ambient = C.sky[math.max(index, 1)].Color:Lerp(C.slate, 0.6) })
-		:Play()
-	Tween:Create(atmosphere, duration, C.sky[math.max(index, 1)]):Play()
+	local clock = if midnight then 24 + M.endClockTime else M.clockTimes[index]
+	Tween:Create(Lighting, duration, { ClockTime = clock, Ambient = C.sky[index].Color:Lerp(C.slate, 0.6) }):Play()
+	Tween:Create(atmosphere, duration, C.sky[index]):Play()
 	if index == M.firstDemonTimeRound then
 		ping(0.52)
 		local cam = workspace.CurrentCamera
@@ -48,3 +51,26 @@ return function(round: number, phase: string, trap: string, sloth: boolean?)
 		end
 	end
 end
+
+-- Called by the existing render loop for both fighters, including the practice bot.
+local function protection(root: BasePart)
+	local remaining = (root:GetAttribute("InvulnerableUntil") or 0) - time()
+	local shield = root:FindFirstChild("RespawnShield") :: Highlight?
+	if remaining <= 0 or not root:GetAttribute("Playing") then
+		if shield then
+			shield:Destroy()
+		end
+		return
+	end
+	if not shield then
+		shield = Instance.new("Highlight")
+		shield.Name = "RespawnShield"
+		shield.Adornee = root.Parent
+		shield.FillColor = C.mint
+		shield.OutlineColor = C.cream
+		shield.Parent = root
+	end
+	shield.FillTransparency = 0.65 + 0.15 * math.cos(remaining * 4 * math.pi)
+end
+
+return table.freeze({ round = roundPresentation, protection = protection })

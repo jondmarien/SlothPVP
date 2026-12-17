@@ -71,7 +71,7 @@ local Styles: { [StyleId]: StyleDefinition } = {
 		roll = "Low",
 		stamina = "High",
 		rollKind = "ShortRoll",
-		rollDescription = "Short plain roll.",
+		rollDescription = "Skips on all fours, chimp style.",
 	},
 }
 

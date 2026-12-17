@@ -51,8 +51,9 @@ function Sim.applyFacing(b: Body, feel: Motion.Feel?)
 		b.face.MaxAngularVelocity = radians
 	end
 end
-function Sim.reset(b: Body, pose: CFrame, lock: number, active: boolean, style: string, weapon: string)
+function Sim.reset(b: Body, pose: CFrame, lock: number, active: boolean, style: string, weapon: string, invuln: number?)
 	local r = b.root
+	local now = time()
 	r.CFrame = pose
 	r.AssemblyLinearVelocity = Vector3.zero
 	r.AssemblyAngularVelocity = Vector3.zero
@@ -61,7 +62,9 @@ function Sim.reset(b: Body, pose: CFrame, lock: number, active: boolean, style: 
 	r:SetAttribute("Style", style)
 	r:SetAttribute("Weapon", weapon)
 	r:SetAttribute("Playing", active)
-	r:SetAttribute("LockUntil", time() + lock)
+	r:SetAttribute("LockUntil", now + lock)
+	r:SetAttribute("InvulnerableUntil", if invuln then now + invuln else 0)
+	r:SetAttribute("StillSeconds", 0)
 	r:SetAttribute("SpawnPose", pose)
 	r:SetAttribute("Energy", T.Stamina.max)
 	for _, key in
@@ -113,6 +116,7 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 	b.face.Enabled = controller == nil
 	Sim.applyFacing(b, feel)
 	if now < r:GetAttribute("LockUntil") then
+		r:SetAttribute("StillSeconds", 0)
 		b.drive.Enabled = true
 		r.CFrame = r:GetAttribute("SpawnPose")
 		r.AssemblyLinearVelocity = Vector3.zero
@@ -139,11 +143,15 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 		energy = 0
 	end
 	-- CCL owns ordinary locomotion. Plane control temporarily takes over for special moves.
-	b.drive.Enabled = not controller or pushed or now < r:GetAttribute("RollUntil")
+	local rolling = now < r:GetAttribute("RollUntil")
+	b.drive.Enabled = not controller or pushed or rolling
+	if moving or pushed or rolling then
+		r:SetAttribute("StillSeconds", 0)
+	end
 	local velocity = Vector3.zero
 	if pushed then
 		velocity = r:GetAttribute("Push") * ((r:GetAttribute("PushUntil") - now) / W.knockbackDuration)
-	elseif now < r:GetAttribute("RollUntil") then
+	elseif rolling then
 		local t = (now - r:GetAttribute("RollAt")) / duration
 		dir = r:GetAttribute("RollDir")
 		local fraction = math.min(1, (r:GetAttribute("RollUntil") - now) / dt)
@@ -160,7 +168,12 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 		if moving then
 			energy = math.max(0, energy - dt * T.Stamina.drainPerSecond[style.stamina])
 		else
-			energy = math.min(T.Stamina.max, energy + dt * T.Stamina.max / T.Stamina.stillRefillSeconds)
+			-- Only credit the part of this step after the continuous standstill delay.
+			local delaySeconds = T.Stamina.refillDelaySeconds
+			local still = r:GetAttribute("StillSeconds") + dt
+			r:SetAttribute("StillSeconds", math.min(still, delaySeconds))
+			local refill = math.max(0, still - delaySeconds)
+			energy = math.min(T.Stamina.max, energy + refill * T.Stamina.max / T.Stamina.stillRefillSeconds)
 		end
 		if energy <= 0 then
 			speed *= M.exhaustedSpeedMultiplier
