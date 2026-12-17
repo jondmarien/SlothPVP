@@ -214,7 +214,6 @@ type Snapshot = {
 	sloth: boolean?,
 }
 local state: Snapshot = { phase = "Lobby", round = 0 }
-local lock = 0
 local seq = 0
 local prompts = label(bar, "", 0, -26, 318, 24, 14, C.cream)
 prompts.TextStrokeTransparency = 0.35
@@ -244,8 +243,7 @@ local function render(s: Snapshot)
 	end
 	open.Visible = lobby and not menu.Visible
 	controls()
-	present(s.round, s.phase, s.trap or "CLOSED", s.sloth)
-	heading.TextColor3 = if s.isDemonTime then C.coral else C.gold
+	present.round(s.round, s.phase, s.trap or "CLOSED", s.sloth, heading)
 	heading.Text = if lobby
 		then "D U S K    P L A Z A"
 		elseif s.phase == "Result" then (if s.sloth then "MIDNIGHT    /    SLOTH" else "FINAL    /    11 PM")
@@ -266,7 +264,7 @@ R.SyncStats.OnClientEvent:Connect(
 	function(
 		n: number,
 		energy: number,
-		remaining: number,
+		_remaining: number,
 		style: string,
 		weapon: string,
 		progress: number,
@@ -276,7 +274,6 @@ R.SyncStats.OnClientEvent:Connect(
 			return
 		end
 		seq = n
-		lock = remaining
 		if not menu.Visible then
 			selectedStyle = style
 			selectedWeapon = weapon
@@ -302,19 +299,29 @@ Run.PreRender:Connect(function()
 	local remaining = if lobby then 0 else math.max(0, math.ceil((s.ends or 0) - workspace:GetServerTimeNow()))
 	timer.Text = if lobby then "" else string.format("%d:%02d", remaining // 60, remaining % 60)
 	local msg = ""
+	local color = C.coral
 	if not lobby then
+		-- Read both deadlines together so a delayed stats packet cannot reverse the cues.
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+		local now = time()
+		local lock = if root then (root:GetAttribute("LockUntil") or 0) - now else 0
+		local protected = if root then (root:GetAttribute("InvulnerableUntil") or 0) - now else 0
 		if s.phase ~= "Round" then
 			msg = s.result or ""
-		elseif lock > 0 then
-			msg = string.format("RING OUT    /    %.1f s", lock)
+		elseif lock > 0 and protected > 0 then
+			msg = string.format("RING OUT    /    Frozen %.1f s", math.ceil(lock * 10) / 10)
 		elseif s.trap == "WARNING" then
 			msg = "CENTRE OPENING"
 		elseif s.trap == "OPEN" then
 			msg = "CENTRE OPEN"
+		elseif protected > 0 then
+			msg = string.format("PROTECTED    /    %.1f s", math.ceil(protected * 10) / 10)
+			color = C.mint
 		elseif s.round == T.Match.firstDemonTimeRound and remaining > T.Match.roundSeconds - 3 then
 			msg = "DEMON TIME"
 		end
 	end
+	status.BackgroundColor3 = color
 	message.Text = msg
 	status.Visible = msg ~= ""
 end)

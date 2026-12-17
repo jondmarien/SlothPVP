@@ -10,68 +10,64 @@ end
 
 -- There is exactly one possible victim. Consuming the strike/wave on contact
 -- deduplicates limbs and prevents a second hit on the same fighter.
-return function(b: Modules.Body, target: Modules.Body): boolean
+return function(b: Modules.Body, target: Modules.Body, dt: number?): boolean
 	local r, v = b.root, target.root
 	local now = time()
 	local strike = r:GetAttribute("StrikeAt")
 	local direct = strike > 0 and now >= strike
-	local wave = now < r:GetAttribute("WaveUntil") and now >= r:GetAttribute("WaveNext")
-	if not direct and not wave then
+	local waveEnd = r:GetAttribute("WaveUntil")
+	-- Check every simulation step. A roll can cross the cone in less than 0.1 seconds.
+	if not direct and (waveEnd <= 0 or now - (dt or 0) > waveEnd) then
 		return false
 	end
 	local w = S.Weapons[r:GetAttribute("Weapon")]
+	local linger = w.lingerSeconds
+	local facing = if direct then Sim.unit(r.CFrame.LookVector) else r:GetAttribute("WaveFacing")
+	local origin = if direct then r.Position else r:GetAttribute("WaveOrigin")
+	local range = W.reach[w.reach]
+	if direct then
+		r:SetAttribute("StrikeAt", 0)
+		if linger then
+			r:SetAttribute("WaveOrigin", origin)
+			r:SetAttribute("WaveFacing", facing)
+			r:SetAttribute("WaveUntil", now + linger)
+		end
+	else
+		if not linger then
+			return false
+		end
+		-- Sample once at full reach even if a simulation step straddles the end of the wave.
+		if now >= waveEnd then
+			r:SetAttribute("WaveUntil", 0)
+		end
+		range *= math.clamp(1 - (waveEnd - now) / linger, 0, 1)
+	end
+	-- Reject misses against the single opponent before issuing a spatial query.
+	local delta = v.Position - origin
+	if delta.Magnitude > range or now < v:GetAttribute("LockUntil") or now < v:GetAttribute("InvulnerableUntil") then
+		return false
+	end
+	local dir = if Sim.flat(delta).Magnitude < 0.01 then facing else Sim.unit(delta)
+	-- The clap uses its horizontal swing arc. The disjoint wave also rejects targets above/below the cone.
+	local angle = if direct then W.arcDegrees[w.arc] else W.cymbalsConeDegrees
+	local direction = if direct or delta.Magnitude < 0.01 then dir else delta.Unit
+	if direction:Dot(facing) < math.cos(math.rad(angle / 2)) - 0.0001 then
+		return false
+	end
 	local params = filters[w.id]
 	params.IncludeInstances = { v.Parent :: Model }
 	params.ExcludeInstances = { r.Parent :: Model }
-	local facing = Sim.unit(r.CFrame.LookVector)
-	local origin = r.Position
-	local range = W.reach[w.reach]
-	-- Captured when the clap fires, so a delayed wave can still be clipped to the swing that
-	-- created it. The attacker may have moved or turned by the time the wave is re-checked.
-	local waveFrom = origin
-	local waveFacing = facing
 	local parts
 	if direct then
-		r:SetAttribute("StrikeAt", 0)
 		local mid = origin + facing * range / 2
 		local box = CFrame.lookAt(mid, mid + facing)
 		parts = workspace:GetPartBoundsInBox(box, Vector3.new(range * 2, range * 2, range), params)
-		if w.lingerSeconds then
-			r:SetAttribute("WaveOrigin", mid)
-			r:SetAttribute("WaveFrom", origin)
-			r:SetAttribute("WaveFacing", facing)
-			r:SetAttribute("WaveUntil", now + w.lingerSeconds)
-			r:SetAttribute("WaveNext", now + W.waveInterval)
-		end
 	else
-		origin = r:GetAttribute("WaveOrigin")
-		local storedFrom = r:GetAttribute("WaveFrom")
-		local storedFacing = r:GetAttribute("WaveFacing")
-		waveFrom = if typeof(storedFrom) == "Vector3" then storedFrom else origin
-		waveFacing = if typeof(storedFacing) == "Vector3" then Sim.unit(storedFacing) else facing
-		range = W.waveRadius
 		parts = workspace:GetPartBoundsInRadius(origin, range, params)
-		r:SetAttribute("WaveNext", now + W.waveInterval)
 	end
 	params.IncludeInstances = {}
 	params.ExcludeInstances = {}
-	local delta = v.Position - origin
-	if #parts == 0 or delta.Magnitude > range or now < v:GetAttribute("LockUntil") then
-		return false
-	end
-	if wave and not direct then
-		-- The disjointed wave stays inside the clap that made it: no reach beyond the weapon and
-		-- nothing behind the attacker. Without this a Low-reach Cymbals would out-reach itself.
-		local from = Sim.flat(v.Position - waveFrom)
-		if from.Magnitude > W.reach[w.reach] then
-			return false
-		end
-		if from.Magnitude > 0.01 and from.Unit:Dot(waveFacing) < math.cos(math.rad(W.arcDegrees[w.arc] / 2)) then
-			return false
-		end
-	end
-	local dir = if Sim.flat(delta).Magnitude < 0.01 then facing else Sim.unit(delta)
-	if direct and dir:Dot(facing) < math.cos(math.rad(W.arcDegrees[w.arc] / 2)) - 0.0001 then
+	if #parts == 0 then
 		return false
 	end
 	r:SetAttribute("WaveUntil", 0)

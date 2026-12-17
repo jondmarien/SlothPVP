@@ -130,6 +130,7 @@ local function endRound()
 		else
 			-- Design doc v2: a tie after six rounds is Sloth's decision, and midnight is reserved for it.
 			sloth = true
+			Stage.setHour(M.rounds + 1)
 			result = Sloth.decide(a.name, a, b.name, b)
 		end
 	end
@@ -242,7 +243,7 @@ local function respawn(f: Fighter)
 	local r = f.body.root
 	local dir = Sim.unit(r.Position - A.center)
 	local pos = A.center - dir * (A.radius - A.edgeInset) + Vector3.yAxis * A.spawnHeight
-	Fighters.place(f, CFrame.lookAt(pos, pos + dir), M.ringOutImmobileSeconds, true)
+	Fighters.place(f, CFrame.lookAt(pos, pos + dir), M.ringOutImmobileSeconds, true, M.ringOutInvulnSeconds)
 	if mode then
 		mode:OnRingOut(f.actor)
 	end
@@ -285,7 +286,7 @@ Run:BindToSimulation(function(dt)
 	end
 	for i, f in pair do
 		local target = pair[3 - i]
-		if strike(f.body, target.body) then
+		if strike(f.body, target.body, dt) then
 			m:OnHit(f.actor, target.actor)
 		end
 	end

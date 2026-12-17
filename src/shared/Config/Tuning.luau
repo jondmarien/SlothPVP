@@ -39,7 +39,8 @@ local Tuning = {
 		-- Stamina drained per second while moving. "High stamina" Styles drain slowest.
 		drainPerSecond = table.freeze({ Low = 25, Medium = 17, High = 12 } :: { [StaminaTier]: number }),
 		-- Every Style refills 0 -> 100 in the same time while standing still.
-		stillRefillSeconds = 2.5,
+		refillDelaySeconds = 0.5,
+		stillRefillSeconds = 1.0,
 		-- Moving never refills stamina (auto-sprint). Reserved for later tuning.
 		movingRefillPerSecond = 0,
 	},
@@ -71,8 +72,8 @@ local Tuning = {
 		knockbackUp = table.freeze({ Low = 6, Medium = 12, High = 20 } :: { [PowerTier]: number }),
 		-- How long the victim's movement controller blends toward the knockback velocity.
 		knockbackDuration = 0.35,
-		waveRadius = 4,
-		waveInterval = 0.1,
+		-- TODO(Francis): Confirm the full soundwave angle. The direct clap stays at 180 degrees.
+		cymbalsConeDegrees = 90,
 		carry = 0.18,
 	},
 
@@ -93,8 +94,9 @@ local Tuning = {
 		-- clock stops at the final round's hour (11 PM).
 		endClockTime = 0,
 		atmosphereTweenSeconds = 4,
-		-- Ring-out: respawn at the opposite edge, immobile for this long.
-		ringOutImmobileSeconds = 2,
+		-- Both timers start on respawn. Movement returns before protection ends.
+		ringOutImmobileSeconds = 1,
+		ringOutInvulnSeconds = 2,
 		ringOutY = -20, -- root Y below this counts as a ring-out
 	},
 
@@ -106,7 +108,8 @@ local Tuning = {
 		startOffset = 32,
 		spawnHeight = 5,
 		segments = 64,
-		trapDoorRadius = 14,
+		-- 60% of the stage diameter leaves a 24-stud-wide outer ring.
+		trapDoorRadius = 36,
 		-- Trap door cycle: telegraph warning, then open, then closed.
 		trapDoorCycleSeconds = 12,
 		trapDoorTelegraphSeconds = 2,
@@ -134,8 +137,9 @@ local Tuning = {
 	Lust = {
 		-- No tag for this long and Lovestruck auto-swaps to the other player.
 		autoSwapSeconds = 15,
-		-- A tag inside the final this-many seconds RESETS the timer to autoSwapSeconds (design doc v2).
+		-- A tag in the final stretch resets the round clock independently of auto-swap.
 		finalStretchSeconds = 10,
+		finalResetSeconds = 18,
 		-- The tagged player is blown to the edge and frozen for this long.
 		tagImmobileSeconds = 2,
 		-- Demon Time ENVY: Satisfied gives the opponent Enraged (double stamina regen), Lovestruck gives

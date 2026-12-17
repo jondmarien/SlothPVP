@@ -112,7 +112,7 @@ for i = 1, A.segments do
 		)
 	end
 	strip("Deck", A.trapDoorRadius, A.radius, 0, 2, C.slate)
-	strip("Rim", A.radius - 1, A.radius, 0.12, 0.55, if i % 8 == 0 then C.cream else C.gold, true)
+	strip("Rim", A.radius - 1, A.radius, 0.12, 0.55, if i % 8 == 0 then C.cream else C.clock[1], true)
 	strip("Track", 40, 40.28, 0.02, 0.15, C.panel)
 	strip("Lip", A.trapDoorRadius, A.trapDoorRadius + 0.65, 0.04, 0.4, C.mint, true)
 	if i % 4 == 0 then
@@ -120,16 +120,13 @@ for i = 1, A.segments do
 		local h = if i % 8 == 0 then 28 else 14
 		local base = axis * CFrame.new(0, -5, 86)
 		block(arena, "Monolith", Vector3.new(6, h, 6), base, C.panel)
-		block(arena, "Beacon", Vector3.new(6.1, 0.5, 6.1), base * CFrame.new(0, h / 2, 0), C.lilac, true)
+		block(arena, "Beacon", Vector3.new(6.1, 0.5, 6.1), base * CFrame.new(0, h / 2, 0), C.clock[1], true)
 	end
 end
 local door = disk(arena, "Trap Door", A.trapDoorRadius + 0.08, 1, center - Vector3.yAxis * 0.49, C.panel)
 local stage = { arena = arena, duel = duel, solo = solo, spawn = spawnPoint }
 function stage.setHour(index: number)
-	local accent = if index < T.Match.firstDemonTimeRound
-		then C.gold
-		elseif index == T.Match.firstDemonTimeRound then C.coral
-		else C.lilac
+	local accent = if index > T.Match.rounds then C.midnightAura else C.clock[index]
 	for _, p in arena:GetChildren() do
 		if p:IsA("BasePart") then
 			if p.Name == "Rim" or p.Name == "Beacon" then

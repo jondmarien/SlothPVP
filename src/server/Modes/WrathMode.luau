@@ -1,7 +1,9 @@
 --!strict
 -- WRATH (Royale), later milestone: survive bullet-hell projectiles that apply debuffs (Oil = slow, Glue = no jump,
--- Shocked = no attack) on a shrinking stage with a lethal outer ring. Falling off = -1 point; highest score wins.
--- Demon Time PRIDE: leading by 2+ points disables your jump.
+-- Shocked = no attack). ROYALE crumbles inward in rings. Falling off costs one point. Highest score wins.
+-- TODO(Francis): In Phase 2, respawn on the edge of the remaining rings. Gradually crumble the outer
+-- 60% of the diameter so the playable radius shrinks from 60 to 24 studs by round end (Dec 17 decision).
+-- Demon Time PRIDE: a player leading by 2+ points cannot sprint.
 
 local ModeInterface = require(script.Parent.ModeInterface)
 

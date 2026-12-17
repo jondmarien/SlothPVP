@@ -1,6 +1,7 @@
 --!strict
 local Run = game:GetService("RunService")
 local Players = game:GetService("Players")
+local present = require(script.Parent.Presentation)
 local S = require(game.ReplicatedStorage.SlothModules).Config
 local C, T = S.Theme, S.Tuning
 local seen: { [BasePart]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
@@ -79,6 +80,15 @@ local function swing(r: BasePart)
 	local startup = weapon.windupSeconds or W.startup[weapon.weight]
 	local linger = weapon.lingerSeconds or 0.21
 	local arc = neon(if weapon.id == "Hose" or weapon.id == "BoxFan" then C.mint else C.gold)
+	local wave: { Part } = {}
+	if weapon.id == "Cymbals" then
+		table.insert(wave, arc)
+		for _ = 2, 8 do
+			local segment = neon(C.gold)
+			segment.Transparency = 1
+			table.insert(wave, segment)
+		end
+	end
 	local origin: CFrame? = nil
 	animate(r, startup + linger, function(t)
 		local elapsed = t * (startup + linger)
@@ -90,12 +100,18 @@ local function swing(r: BasePart)
 			local a = (elapsed - startup) / linger
 			origin = origin or r.CFrame
 			if weapon.id == "Cymbals" then
-				-- Match the server: the wave is clipped to the swing's reach, so it never reaches
-				-- past the weapon or behind the attacker.
-				local ripple = math.min(W.waveRadius, reach / 2)
-				arc.Shape = Enum.PartType.Cylinder
-				arc.Size = Vector3.new(0.4, ripple * 2, ripple * 2)
-				arc.CFrame = (origin :: CFrame) * CFrame.new(0, 0, -ripple) * CFrame.Angles(0, 0, math.pi / 2)
+				-- Trace the expanding front with adjacent chords of the cone's horizontal arc.
+				local step = math.rad(W.cymbalsConeDegrees) / #wave
+				local radius = reach * a
+				local width = 2 * radius * math.sin(step / 2)
+				for i, segment in wave do
+					local yaw = (i - (#wave + 1) / 2) * step
+					segment.Size = Vector3.new(width + 0.04, 0.35, 0.18)
+					segment.CFrame = (origin :: CFrame)
+						* CFrame.Angles(0, yaw, 0)
+						* CFrame.new(0, 0, -radius * math.cos(step / 2))
+					segment.Transparency = 0.28 + 0.72 * a
+				end
 			elseif weapon.id == "BoxFan" or weapon.id == "Hose" then
 				arc.Size = Vector3.new(if weapon.id == "BoxFan" then 2 + a * 7 else 1, 2, reach)
 				arc.CFrame = (origin :: CFrame) * CFrame.new(0, 0, -reach * (0.5 + a))
@@ -106,12 +122,19 @@ local function swing(r: BasePart)
 			arc.Transparency = 0.28 + 0.72 * a
 		end
 	end, function()
+		for i = 2, #wave do
+			wave[i]:Destroy()
+		end
 		arc:Destroy()
 	end)
 end
 local function watch(c: Model?)
 	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not r or not r:GetAttribute("Playing") then
+	if not r then
+		return
+	end
+	present.protection(r)
+	if not r:GetAttribute("Playing") then
 		return
 	end
 	local events = seen[r] or {}

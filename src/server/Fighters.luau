@@ -20,12 +20,14 @@ export type Fighter = {
 	RollsUsed: number,
 	pose: CFrame?,
 	lock: number,
+	invuln: number?,
 	playing: boolean,
 	previous: Vector3?,
 }
-function Fighters.place(f: Fighter, pose: CFrame, lock: number, playing: boolean)
+function Fighters.place(f: Fighter, pose: CFrame, lock: number, playing: boolean, invuln: number?)
 	f.pose = pose
 	f.lock = lock
+	f.invuln = invuln
 	f.playing = playing
 	f.previous = nil
 end
@@ -101,7 +103,7 @@ end
 function Fighters.prepare(f: Fighter)
 	local r = f.body.root
 	if f.pose then
-		Sim.reset(f.body, f.pose, f.lock, f.playing, f.style, f.weapon)
+		Sim.reset(f.body, f.pose, f.lock, f.playing, f.style, f.weapon, f.invuln)
 		f.pose = nil
 	elseif r:GetAttribute("Style") ~= f.style or r:GetAttribute("Weapon") ~= f.weapon then
 		r:SetAttribute("Style", f.style)

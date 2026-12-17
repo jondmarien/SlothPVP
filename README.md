@@ -4,7 +4,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opp
 
 ![Demon Time begins at 9 PM in round four. A Caveman with a Stop Sign chases the practice bot toward an apple.](docs/m1-playtest.png)
 
-**Milestone 1 is playable in Studio.** A full solo match against the practice bot passed. The two-player duel still needs a two-client playtest. **Milestone 2 is next.** Some M1 behaviour still follows older rules and is listed under [M1 rules to update](#m1-rules-to-update).
+**Milestone 1 is playable in Studio.** Phase 1 brings movement, respawns, Cymbals, the clock palette and the ARENA trap door in line with Francis’s [Dec 17 decisions](#m1-rules-to-update). A full solo match against the practice bot passed. The duel still needs a two-client playtest.
 
 [Play in Studio](#play-in-studio) · [Controls](#controls) · [Loadouts](#loadouts) · [Verification](#verification) · [Roadmap](#roadmap)
 
@@ -13,7 +13,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opp
 1. Open **Loadout** in Dusk Plaza. Pick one movement style and one weapon for your own avatar. You start with Caveman and Stop Sign.
 2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
 3. Collect glowing apples. An apple becomes collectible one second after it drops. Up to two can be on the arena at once.
-4. Watch for **Centre opening**. The door flashes and sounds a warning for two seconds, then opens for three seconds. The cycle repeats every 12 seconds.
+4. Watch for **Centre opening**. The door flashes and sounds a warning for two seconds, then opens for three seconds. Move onto the 24-stud-wide outer ring to stay on the stage. The cycle repeats every 12 seconds.
 5. Win rounds by collecting more apples than your opponent. The player with more round wins wins the match. A match drawn after six rounds goes to Sloth, which is the only time the clock reaches midnight.
 
 | Dusk Plaza | The centre trap |
@@ -22,7 +22,9 @@ SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opp
 
 *These two screenshots show earlier local playtests. The palette and props are placeholders while the art direction is undecided.*
 
-All six rounds use **Greed** on **ARENA**. Demon Time begins in round four at 9 PM and changes the lighting and sound. The scoring rules stay the same. Falling through the trap or off the rim sends you to the opposite edge, where you’re immobilized for two seconds. *(The design doc now says one second of immobility and two seconds of invulnerability; see below.)* Weapons deal knockback only.
+All six rounds use **Greed** on **ARENA**. Demon Time begins in round four at 9 PM and changes the lighting and sound. The scoring rules stay the same. The sky, clock and arena accents progress from yellow through orange, deep orange, red, deep red and crimson. Only a Sloth result brings midnight, with a black sky and a crimson glow.
+
+Falling through the trap or off the rim sends you to the opposite edge. **Both timers start on respawn.** You’re frozen for one second and protected from hits for two seconds. That gives you one second to move while protected. A pulsing shield marks protected fighters, and the HUD shows the countdown. Weapons deal knockback only.
 
 ## Controls
 
@@ -32,7 +34,9 @@ All six rounds use **Greed** on **ARENA**. Demon Time begins in round four at 9 
 | Roll | Q | B | Roll |
 | Attack | Left click | X | Attack |
 
-Moving drains stamina. At zero stamina, you move at **70% speed**. Standing still refills the bar in **2.5 seconds**. *(The design doc now says 1.0 seconds, starting after a 0.5-second delay; see below.)* You can roll even at zero stamina. Every roll empties the bar and has a 0.6-second cooldown. You can still get hit during a roll. Attacks cost no stamina.
+Moving automatically sprints and drains stamina. Shift has no sprint function. At zero stamina, you move at **70% speed**. Stand still for **0.5 seconds** to start refilling. Every style then refills an empty bar in **1.0 second**. Moving or rolling restarts the delay.
+
+You can roll even at zero stamina. Every roll empties the bar, bypasses turn limits and has a 0.6-second cooldown. A hit stops the roll. Attacks cost no stamina.
 
 ### Movement feel A/B toggle
 
@@ -62,18 +66,18 @@ Speed is measured in studs per second, roll distance in studs and stamina drain 
 | Astronaut | 16 | 24 | 17 | Long, low-gravity roll |
 | Wizard | 20 | 24 | 25 | Quick shift with a brief fade |
 | Zombie | 16 | 16 | 12 | Lunge with a sideways wobble |
-| Caveman | 20 | 10 | 12 | Short forward roll (design: skips on all fours, chimp style) |
+| Caveman | 20 | 10 | 12 | Short roll. Skips on all fours, chimp style. |
 
 | Weapon | Reach (studs) | Arc | Weight | Power | Effect |
 | --- | ---: | ---: | --- | --- | --- |
 | Stop Sign | 12 | 40° | High | Medium | Narrow swing with full reach at the tip |
 | Feather Duster | 12 | 40° | Medium | Low | Clears horizontal momentum before a small push |
 | Scissors | 8 | 24° | Low | Low | Passable length but a thin slice: the narrowest arc in the game, with low knockback |
-| Cymbals | 5 | 180° | Low | Medium | A conical soundwave expands and lingers for 0.5 seconds. Each swing hits once per opponent. |
+| Cymbals | 5 | 180° clap | Low | Medium | A 90° soundwave expands to full reach over 0.5 seconds. The clap and wave share one hit per opponent. |
 | Box Fan | 5 | 130° | Medium | High | Wide, short-range gust |
 | Hose | 8 | 80° | High | High | One-second windup and a 2.5-second reload |
 
-See [Tuning](src/shared/Config/Tuning.luau), [Styles](src/shared/Config/Styles.luau) and [Weapons](src/shared/Config/Weapons.luau) for the values used in play.
+The wave keeps the position and direction of the original clap. The server checks the cone every simulation step so a fast roll through it can still be hit. `TODO(Francis)` marks the provisional 90° full angle in `Weapon.cymbalsConeDegrees`. See [Tuning](src/shared/Config/Tuning.luau), [Styles](src/shared/Config/Styles.luau) and [Weapons](src/shared/Config/Weapons.luau) for the values used in play.
 
 ## Play in Studio
 
@@ -100,20 +104,21 @@ rojo build default.project.json -o build-check.rbxl
 selene src
 stylua --check src
 rojo build tests.project.json -o M1-Tests.rbxl
+git diff --check
 ```
 
 Open **M1-Tests.rbxl** in Studio, press **Play** and look for `M1 simulation checks passed: 6 styles, 6 weapons` in Output. The test project runs separately from the game.
 
 | Check | Result |
 | --- | --- |
-| Rojo, Selene and StyLua | Passed with zero lint errors or warnings |
-| Simulation checks | M1 passed for all six styles; the suite now covers six weapons, the A/B toggle and Sloth. Re-run **M1-Tests.rbxl** in Studio to confirm the new checks. |
-| Movement A/B logic | Passed 19 offline assertions on the shared Motion and Sloth modules |
+| Rojo, Selene, StyLua and Git | Game and test builds passed. No lint, formatting or whitespace issues. |
+| Simulation checks | Passed in Studio for all six styles and six weapons, including stutter steps, interrupted rolls, protected respawns, cone boundaries, wave expiry and Sloth. |
+| Movement A/B logic | Both settings passed. The snap-speed test now looks up Caveman’s speed through its Medium tier. |
 | Solo practice | Completed six rounds and returned to the lobby with the bot and apples removed |
-| Synced Classic Movement | Verified running, exhaustion, roll distance, ring-outs and round-four Demon Time |
+| Solo timing | After a roll, stamina measured 0 at 0.5 s, 50 at 1.0 s and 100 at 1.5 s of standing still. Movement returned 1 s after a ring-out and the shield cleared at 2 s. |
 | Two-client duel, touch and controller layouts, High-Fidelity | Still to test |
 
-Studio reported an asset type mismatch for `203785492` in the initial test place and subsequent runs. The final playtests showed no M1 script errors or warnings. See the [networking decision and playtest notes](docs/m1-netcode-decision.md) for details.
+**Studio audio warning resolved.** The [earlier playtest notes](docs/m1-netcode-decision.md) mention an asset-type mismatch for `203785492`. This is the Rojo Studio plugin’s notification sound. Neither SlothPVP place contains that ID. [Rojo 7.8.0](https://github.com/rojo-rbx/rojo/releases/tag/v7.8.0) fixes sound preloading. After updating the Studio plugin and restarting Studio, the simulation suite and solo ring-out playtest ran without the warning. Updating the command-line tool alone leaves the old plugin installed.
 
 ## Project guide
 
@@ -128,18 +133,18 @@ Studio reported an asset type mismatch for `203785492` in the initial test place
 
 The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
 
-The server resolves hits with box and radius queries, then checks distance and facing. It validates `LoadoutSelect` in the lobby, sends reliable `RoundState` updates and uses `SyncStats` for loss-tolerant HUD snapshots. `VoteMode` is reserved for a later milestone.
+The server checks distance, facing and respawn protection before confirming hits with box or radius queries. It validates `LoadoutSelect` in the lobby, sends reliable `RoundState` updates and uses `SyncStats` for loss-tolerant HUD snapshots. `VoteMode` is reserved for a later milestone.
 
 Edit strict Luau on disk under `src/`. Weld props to the player’s avatar, keep match state on the server and clean up round-specific resources. See [AGENTS.md](AGENTS.md) for the project rules.
 
 ## Roadmap
 
-Francis designed the game. The [M1 brief](docs/m1-prompt.md) is the historical Milestone 1 brief and fills in playtest defaults. Milestone 1 and the Scissors / A-B toggle follow-up (PR #3) are merged on `main`. **Milestone 2 is next**, together with the M1 rule fixes below.
+Francis designed the game. The [M1 brief](docs/m1-prompt.md) records the original playtest defaults. Phase 1 implements the Dec 17 M1 changes documented in PR #4. **Milestone 2 is next.**
 
 | Milestone | Status and planned work |
 | --- | --- |
 | M1 | **Done.** One arena, Greed, six rounds, practice bot, six Styles and six Weapons, movement A/B toggle. |
-| M2 | **Next.** Fix the M1 rules that changed in the design doc (below). Then OBBY and ROYALE stages, Lust, Wrath and the Demon Time variants (Gluttony, Envy, Pride), loser-picks, the Sloth tiebreaker and result screen, round-start grandfather-clock cutscenes and title cards, and match quality (forfeit and AFK). 1v1 only. |
+| M2 | **Next.** OBBY and ROYALE stages, Lust, Wrath and the Demon Time variants (Gluttony, Envy, Pride), loser-picks, the Sloth results screen, round-start grandfather-clock cutscenes and title cards, and match quality (forfeit and AFK). 1v1 only. |
 | M3 | Matchmaking for 1v1, including the AFK queue lock-out. 2v2 is dropped. A possible later 3v3 would be nine rounds of staggered 1v1s, where each player plays each opposing player; after each round the losing team votes for the next game, and a 1/1/1 vote is redone. |
 | M4 | Replayability, cosmetics and Quickplay/Ranked: persistent player data, the Sins currency, quests, cosmetics, Repentance, and a ranked queue alongside Quickplay. Every player starts with all Styles and Weapons unlocked. |
 | M5 | Competitive integrity and seasons. |
@@ -147,19 +152,20 @@ Francis designed the game. The [M1 brief](docs/m1-prompt.md) is the historical M
 
 ### M1 rules to update
 
-The design doc changed these rules on Dec 17. The M1 code on `main` still uses the older values.
+Francis answered both stage questions on Dec 17.
 
-| Rule | Design doc (Dec 17) | `main` today |
+| Rule | Francis’s decision | Status |
 | --- | --- | --- |
-| Stamina refill | 1.0 s, starting after a 0.5 s delay of standing still (no stutter-step refill) | 2.5 s, no delay |
-| Ring-out respawn | Opposite edge after 1 s immobility and 2 s invulnerability | 2 s immobility |
-| ARENA trap door | Centre panel is 60% of the stage (unclear whether width or area) | Radius 14 on a radius-60 stage |
-| Cymbals | Expanding conical soundwave | Radius (sphere) query clipped to the clap arc |
-| Round clock colors | Title cards: yellow, orange, deep orange, red, deep red, crimson; Midnight black with a crimson aura | Peach-to-navy placeholder sky ramp |
+| ARENA trap door | The door spans 60% of the stage diameter. Its radius is 36 studs on a radius-60 stage, leaving a 24-stud-wide outer ring. | Answered and implemented in M1. |
+| ROYALE ring-out respawn | Respawn at the edge of the remaining rings. The outer 60% of the diameter crumbles gradually, reducing the playable radius from 60 to 24 studs by round end. | Answered. Implementation is scheduled for Phase 2. |
 
-A hit already stops a roll (`RollUntil` is cleared on knockback), which matches the doc. Shift has no sprint function, as the doc says.
+### Phase 1 mode notes
+
+Lust, Wrath and Pride gameplay remains scheduled for M2. [Lust’s stub](src/server/Modes/LustMode.luau) and tuning distinguish the 15-second automatic swap from `Lust.finalResetSeconds = 18`. A tag in the final 10 seconds resets the round clock to 18 seconds. Tag immobility stays at two seconds. [Wrath’s stub](src/server/Modes/WrathMode.luau) now describes ROYALE crumbling inward in rings and Pride disabling sprint when a player leads by two or more points.
 
 ### Design doc rules (Dec 17)
+
+The following sections describe Francis’s design, including features planned for M2 and later. The playable M1 rules are under [How to play](#how-to-play).
 
 **Match.** 1v1. Exactly six 60-second rounds; rounds 4-6 are Demon Time. The whole match should easily fit within ten minutes. The first round's game is random. The loser of each round picks the next game and cannot repeat their own most recent pick. A tie after six rounds goes to **Sloth**: least distance travelled, fewest weapon swings and fewest rolls over the match, best two out of three.
 
@@ -167,7 +173,7 @@ A hit already stops a roll (`RollUntil` is cleared on knockback), which matches 
 
 **Movement.** Sprint is automatic while moving with stamina, for balance, and Shift has no function. At zero stamina you move at 70% speed. Stamina drains while moving and refills after standing still for 0.5 s, taking 1.0 s. Rolling empties the bar, gives no invincibility frames, ignores turn-speed limits, and can be stopped by a well-placed hit. Attacks cost no stamina.
 
-**Stages.** All closed and circular. Falling off respawns you at the opposite edge after 1 s immobility and 2 s invulnerability. **ARENA** (Greed, Gluttony) has a centre trap door covering 60% of the stage. **OBBY** (Lust, Envy) adds a jungle gym. **ROYALE** (Wrath, Pride) has an outer edge that periodically crumbles away in rings.
+**Stages.** All are closed and circular. Ring-outs give 1 s of immobility and 2 s of invulnerability starting together. **ARENA** (Greed, Gluttony) has a centre trap door spanning 60% of the diameter. **OBBY** (Lust, Envy) adds a jungle gym. **ROYALE** (Wrath, Pride) shrinks in rings from a playable radius of 60 studs to 24. Respawns follow the edge of the remaining rings.
 
 **Clock and presentation.** Each round starts with a very short grandfather-clock cutscene and a title card: Round 1 (6 PM) `DUSK` in yellow, R2 (7 PM) orange, R3 (8 PM) deep orange, R4 (9 PM) `DEMON TIME` in red, R5 (10 PM) deep red, R6 (11 PM) crimson. `MIDNIGHT` (12 AM), black text with a crimson aura, plays only when Sloth decides the match, before the winner and each player's stats. The palette takes inspiration from sunsets, blood moons and lunar eclipses. The overall art style is still undecided.
 
