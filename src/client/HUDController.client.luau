@@ -79,14 +79,16 @@ local function button(
 	b.TextColor3 = C.ink
 	return b
 end
+local function panelScale(p: GuiObject)
+	local size = screen.AbsoluteSize
+	return math.min(1, (size.X - 20) / math.max(420, p.Size.X.Offset), (size.Y - 16) / math.max(440, p.Size.Y.Offset))
+end
 local function pin(p: GuiObject, x: number, y: number, dx: number, dy: number)
 	p.AnchorPoint = Vector2.new(x, y)
 	p.Position = UDim2.new(x, dx, y, dy)
 	local scale = Instance.new("UIScale")
 	local function resize()
-		local size = screen.AbsoluteSize
-		scale.Scale =
-			math.min(1, (size.X - 20) / math.max(420, p.Size.X.Offset), (size.Y - 16) / math.max(440, p.Size.Y.Offset))
+		scale.Scale = panelScale(p)
 	end
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -111,11 +113,13 @@ local fill = panel("Energy", 0, 0, 286, 12, C.mint, track)
 local open = button(screen, "Loadout", "LOADOUT", 0, 0, 162, 46, C.gold)
 pin(open, 0.5, 1, 0, -82)
 local menu = panel("Kit", 0, 0, 538, 486, C.ink)
-pin(menu, 0.5, 0.5, 0, 0)
+menu.AnchorPoint = Vector2.new(0.5, 0.5)
+local menuScale = Instance.new("UIScale")
+menuScale.Parent = menu
 menu.Visible = false
-label(menu, "CHOOSE YOUR LOADOUT", 12, 12, 514, 36, 22, C.cream)
-label(menu, "MOVEMENT", 18, 49, 244, 28, 14, C.mint)
-label(menu, "WEAPON", 276, 49, 244, 28, 14, C.gold)
+local title = label(menu, "CHOOSE YOUR LOADOUT", 12, 12, 514, 36, 22, C.cream)
+local movement = label(menu, "MOVEMENT", 18, 49, 244, 28, 14, C.mint)
+local weaponHeading = label(menu, "WEAPON", 276, 49, 244, 28, 14, C.gold)
 local selectedStyle, selectedWeapon = "Caveman", "StopSign"
 local details = label(menu, "", 12, 398, 514, 78, 14, C.cream)
 details.TextWrapped = true
@@ -135,19 +139,18 @@ local function refresh()
 		.. "\n"
 		.. S.Weapons[selectedWeapon].description
 end
-for col, ids in
-	{
-		{ "Unicycle", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
-		{ "StopSign", "FeatherDuster", "Scissors", "Cymbals", "BoxFan", "Hose" },
-	}
-do
-	for i, id in ids do
+local groups = {
+	{ "Unicycle", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
+	{ "StopSign", "FeatherDuster", "Scissors", "Cymbals", "BoxFan", "Hose" },
+}
+for col, ids in groups do
+	for _, id in ids do
 		local b = button(
 			menu,
 			id,
 			if col == 1 then S.Styles[id].displayName else S.Weapons[id].displayName,
-			if col == 1 then 18 else 276,
-			80 + (i - 1) * 45,
+			0,
+			0,
 			244,
 			39,
 			C.panel
@@ -164,6 +167,46 @@ do
 	end
 end
 local equip = button(menu, "Equip", "EQUIP", 276, 350, 244, 39, C.cream)
+local function place(item: GuiObject, x: number, y: number, w: number, h: number)
+	item.Position = UDim2.fromOffset(x, y)
+	item.Size = UDim2.fromOffset(w, h)
+end
+local function resizeMenu()
+	-- Reserve the actual scaled lobby panels, including their edge insets.
+	local size = screen.AbsoluteSize
+	local top = header.Position.Y.Offset + header.Size.Y.Offset * panelScale(header) + 6
+	local bottom = size.Y + bar.Position.Y.Offset - bar.Size.Y.Offset * panelScale(bar) - 6
+	local height = math.max(1, bottom - top)
+	local compact = height < 400 and size.X > size.Y
+	local w, h = if compact then 660 else 538, if compact then 224 else 486
+	menu.Size = UDim2.fromOffset(w, h)
+	menu.Position = UDim2.new(0.5, 0, 0, (top + bottom) / 2)
+	menuScale.Scale = math.min(1, math.max(1, size.X - 20) / w, height / h)
+	title.Visible = not compact
+	if compact then
+		place(movement, 10, 0, 312, 28)
+		place(weaponHeading, 338, 0, 312, 28)
+		place(details, 10, 162, 490, 60)
+		place(equip, 510, 170, 140, 44)
+	else
+		place(movement, 18, 49, 244, 28)
+		place(weaponHeading, 276, 49, 244, 28)
+		place(details, 12, 398, 514, 78)
+		place(equip, 276, 350, 244, 39)
+	end
+	for col, ids in groups do
+		for i, id in ids do
+			if compact then
+				local x = 10 + (col - 1) * 328 + (i - 1) % 2 * 159
+				place(choices[id], x, 28 + (i - 1) // 2 * 45, 153, 40)
+			else
+				place(choices[id], 18 + (col - 1) * 258, 80 + (i - 1) * 45, 244, 39)
+			end
+		end
+	end
+end
+screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeMenu)
+resizeMenu()
 local function toggle(show: boolean)
 	menu.Visible = show
 	open.Visible = not show
@@ -310,13 +353,13 @@ Run.PreRender:Connect(function()
 			msg = s.result or ""
 		elseif lock > 0 and protected > 0 then
 			msg = string.format("RING OUT    /    Frozen %.1f s", math.ceil(lock * 10) / 10)
+		elseif protected > 0 then
+			msg = string.format("PROTECTED    /    %.1f s", math.ceil(protected * 10) / 10)
+			color = C.mint
 		elseif s.trap == "WARNING" then
 			msg = "CENTRE OPENING"
 		elseif s.trap == "OPEN" then
 			msg = "CENTRE OPEN"
-		elseif protected > 0 then
-			msg = string.format("PROTECTED    /    %.1f s", math.ceil(protected * 10) / 10)
-			color = C.mint
 		elseif s.round == T.Match.firstDemonTimeRound and remaining > T.Match.roundSeconds - 3 then
 			msg = "DEMON TIME"
 		end
