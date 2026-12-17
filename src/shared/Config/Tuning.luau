@@ -74,7 +74,6 @@ local Tuning = {
 		knockbackDuration = 0.35,
 		-- TODO(Francis): Confirm the full soundwave angle. The direct clap stays at 180 degrees.
 		cymbalsConeDegrees = 90,
-		waveInterval = 0.1,
 		carry = 0.18,
 	},
 
@@ -109,8 +108,8 @@ local Tuning = {
 		startOffset = 32,
 		spawnHeight = 5,
 		segments = 64,
-		-- TODO(Francis): Does 60% mean width (radius 36) or area (radius ~46.5)? Keep 14 for now.
-		trapDoorRadius = 14,
+		-- 60% of the stage diameter leaves a 24-stud-wide outer ring.
+		trapDoorRadius = 36,
 		-- Trap door cycle: telegraph warning, then open, then closed.
 		trapDoorCycleSeconds = 12,
 		trapDoorTelegraphSeconds = 2,

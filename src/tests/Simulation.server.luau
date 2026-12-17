@@ -109,7 +109,6 @@ local function exercise()
 			close(a.root:GetAttribute("WaveUntil") - time(), w.lingerSeconds)
 			b.root.CFrame = frame * CFrame.new(0, 0, -4)
 			a.root:SetAttribute("WaveUntil", time() + 0.05)
-			a.root:SetAttribute("WaveNext", time())
 			assert(strike(a, b), "missed wave")
 			assert(not strike(a, b), "repeated wave")
 		end
@@ -156,6 +155,10 @@ local function combatChecks()
 end
 -- Weapon data from design doc v2 and the pure movement / tiebreaker logic behind the A/B toggle.
 local function pureChecks()
+	-- The door spans 60% of the diameter, leaving 24 studs of deck on each side.
+	close(T.Arena.trapDoorRadius / T.Arena.radius, 0.6)
+	close(T.Arena.radius - T.Arena.trapDoorRadius, 24)
+	assert(T.Arena.trapDoorRadius + T.Greed.applePickupRadius < T.Arena.radius - T.Arena.edgeInset, "apple spawn band")
 	local count = 0
 	for _ in S.Weapons do
 		count += 1
@@ -252,7 +255,6 @@ local function pureChecks()
 	end
 	local function sample(elapsed: number): boolean
 		a.root:SetAttribute("WaveUntil", time() + (linger - elapsed))
-		a.root:SetAttribute("WaveNext", time())
 		return strike(a, b, 1 / 60)
 	end
 	clap()
@@ -307,15 +309,36 @@ local function pureChecks()
 	assert(Sloth.compare(less, tieish).winner == 0, "one of three is a draw")
 	assert(string.find(Sloth.decide("A", less, "B", more), "A wins") ~= nil, "Sloth names the winner")
 end
+-- At 75 studs/s a Wizard crosses the expanding cone between the 0.2 s and 0.3 s marks.
+-- Use real simulation ticks and let CombatService own all wave timestamps.
+local crossingStep = 0
+local hits = 0
 local ran = false
-Run:BindToSimulation(function()
+Run:BindToSimulation(function(dt)
 	if ran or time() < 0.1 then
 		return
 	end
+	-- Stop and clean up if any assertion fails before the next tick.
 	ran = true
-	exercise()
-	combatChecks()
-	pureChecks()
+	if crossingStep == 0 then
+		exercise()
+		combatChecks()
+		pureChecks()
+		reset("Wizard", "Cymbals")
+		a.root:SetAttribute("StrikeAt", time())
+	end
+	local speed = T.Roll.distance[S.Styles.Wizard.roll] / T.Roll.wizardDuration
+	local x = 7.5 - speed * math.max(0, crossingStep * dt - 0.15)
+	b.root.CFrame = frame * CFrame.new(x, 0, -2.3)
+	if strike(a, b, dt) then
+		hits += 1
+	end
+	crossingStep += 1
+	if crossingStep <= 18 then
+		ran = false
+		return
+	end
+	assert(hits == 1, "Cymbals must hit a crossing Wizard exactly once")
 	print("M1 simulation checks passed: 6 styles, 6 weapons")
 end, Enum.StepFrequency.Hz60)
 Run.PostSimulation:Connect(function()

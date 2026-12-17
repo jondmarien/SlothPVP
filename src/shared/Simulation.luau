@@ -78,7 +78,6 @@ function Sim.reset(b: Body, pose: CFrame, lock: number, active: boolean, style: 
 			"HitAt",
 			"StrikeAt",
 			"WaveUntil",
-			"WaveNext",
 		}
 	do
 		r:SetAttribute(key, 0)

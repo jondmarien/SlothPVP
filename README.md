@@ -4,7 +4,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opp
 
 ![Demon Time begins at 9 PM in round four. A Caveman with a Stop Sign chases the practice bot toward an apple.](docs/m1-playtest.png)
 
-**Milestone 1 is playable in Studio.** Phase 1 brings movement, respawns, Cymbals and the clock palette in line with Francis’s Dec 17 design. A full solo match against the practice bot passed. The duel still needs a two-client playtest. [Two stage rules need Francis’s input](#m1-rules-to-update) before Milestone 2.
+**Milestone 1 is playable in Studio.** Phase 1 brings movement, respawns, Cymbals, the clock palette and the ARENA trap door in line with Francis’s [Dec 17 decisions](#m1-rules-to-update). A full solo match against the practice bot passed. The duel still needs a two-client playtest.
 
 [Play in Studio](#play-in-studio) · [Controls](#controls) · [Loadouts](#loadouts) · [Verification](#verification) · [Roadmap](#roadmap)
 
@@ -13,7 +13,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Race for apples, knock your opp
 1. Open **Loadout** in Dusk Plaza. Pick one movement style and one weapon for your own avatar. You start with Caveman and Stop Sign.
 2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
 3. Collect glowing apples. An apple becomes collectible one second after it drops. Up to two can be on the arena at once.
-4. Watch for **Centre opening**. The door flashes and sounds a warning for two seconds, then opens for three seconds. The cycle repeats every 12 seconds.
+4. Watch for **Centre opening**. The door flashes and sounds a warning for two seconds, then opens for three seconds. Move onto the 24-stud-wide outer ring to stay on the stage. The cycle repeats every 12 seconds.
 5. Win rounds by collecting more apples than your opponent. The player with more round wins wins the match. A match drawn after six rounds goes to Sloth, which is the only time the clock reaches midnight.
 
 | Dusk Plaza | The centre trap |
@@ -77,7 +77,7 @@ Speed is measured in studs per second, roll distance in studs and stamina drain 
 | Box Fan | 5 | 130° | Medium | High | Wide, short-range gust |
 | Hose | 8 | 80° | High | High | One-second windup and a 2.5-second reload |
 
-The wave keeps the position and direction of the original clap. `TODO(Francis)` marks the provisional 90° full angle in `Weapon.cymbalsConeDegrees`. See [Tuning](src/shared/Config/Tuning.luau), [Styles](src/shared/Config/Styles.luau) and [Weapons](src/shared/Config/Weapons.luau) for the values used in play.
+The wave keeps the position and direction of the original clap. The server checks the cone every simulation step so a fast roll through it can still be hit. `TODO(Francis)` marks the provisional 90° full angle in `Weapon.cymbalsConeDegrees`. See [Tuning](src/shared/Config/Tuning.luau), [Styles](src/shared/Config/Styles.luau) and [Weapons](src/shared/Config/Weapons.luau) for the values used in play.
 
 ## Play in Studio
 
@@ -133,7 +133,7 @@ Open **M1-Tests.rbxl** in Studio, press **Play** and look for `M1 simulation che
 
 The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
 
-The server resolves hits with box and radius queries, then checks distance and facing. It validates `LoadoutSelect` in the lobby, sends reliable `RoundState` updates and uses `SyncStats` for loss-tolerant HUD snapshots. `VoteMode` is reserved for a later milestone.
+The server checks distance, facing and respawn protection before confirming hits with box or radius queries. It validates `LoadoutSelect` in the lobby, sends reliable `RoundState` updates and uses `SyncStats` for loss-tolerant HUD snapshots. `VoteMode` is reserved for a later milestone.
 
 Edit strict Luau on disk under `src/`. Weld props to the player’s avatar, keep match state on the server and clean up round-specific resources. See [AGENTS.md](AGENTS.md) for the project rules.
 
@@ -152,12 +152,12 @@ Francis designed the game. The [M1 brief](docs/m1-prompt.md) records the origina
 
 ### M1 rules to update
 
-Only these stage decisions are pending Francis’s reply.
+Francis answered both stage questions on Dec 17.
 
-| Rule | Open question | Current behaviour |
+| Rule | Francis’s decision | Status |
 | --- | --- | --- |
-| ARENA trap door | Does 60% mean width (radius 36) or area (radius about 46.5)? | `Arena.trapDoorRadius` stays at 14 on a radius-60 stage. See `TODO(Francis)` in Tuning. |
-| ROYALE ring-out respawn | Where should a fighter return if the opposite edge has crumbled? | Deferred to M2. M1 uses the opposite edge on ARENA. |
+| ARENA trap door | The door spans 60% of the stage diameter. Its radius is 36 studs on a radius-60 stage, leaving a 24-stud-wide outer ring. | Answered and implemented in M1. |
+| ROYALE ring-out respawn | Respawn at the edge of the remaining rings. The outer 60% of the diameter crumbles gradually, reducing the playable radius from 60 to 24 studs by round end. | Answered. Implementation is scheduled for Phase 2. |
 
 ### Phase 1 mode notes
 
@@ -173,7 +173,7 @@ The following sections describe Francis’s design, including features planned f
 
 **Movement.** Sprint is automatic while moving with stamina, for balance, and Shift has no function. At zero stamina you move at 70% speed. Stamina drains while moving and refills after standing still for 0.5 s, taking 1.0 s. Rolling empties the bar, gives no invincibility frames, ignores turn-speed limits, and can be stopped by a well-placed hit. Attacks cost no stamina.
 
-**Stages.** All are closed and circular. Falling off sends you to the opposite edge with 1 s of immobility and 2 s of invulnerability starting together. **ARENA** (Greed, Gluttony) calls for a centre trap door covering 60% of the stage. **OBBY** (Lust, Envy) adds a jungle gym. **ROYALE** (Wrath, Pride) has an outer edge that periodically crumbles away in rings. The [open stage questions](#m1-rules-to-update) cover the trap size and ROYALE respawn location.
+**Stages.** All are closed and circular. Ring-outs give 1 s of immobility and 2 s of invulnerability starting together. **ARENA** (Greed, Gluttony) has a centre trap door spanning 60% of the diameter. **OBBY** (Lust, Envy) adds a jungle gym. **ROYALE** (Wrath, Pride) shrinks in rings from a playable radius of 60 studs to 24. Respawns follow the edge of the remaining rings.
 
 **Clock and presentation.** Each round starts with a very short grandfather-clock cutscene and a title card: Round 1 (6 PM) `DUSK` in yellow, R2 (7 PM) orange, R3 (8 PM) deep orange, R4 (9 PM) `DEMON TIME` in red, R5 (10 PM) deep red, R6 (11 PM) crimson. `MIDNIGHT` (12 AM), black text with a crimson aura, plays only when Sloth decides the match, before the winner and each player's stats. The palette takes inspiration from sunsets, blood moons and lunar eclipses. The overall art style is still undecided.
 
