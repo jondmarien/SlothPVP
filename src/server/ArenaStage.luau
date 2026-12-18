@@ -4,7 +4,7 @@
 -- dinner plate. Everything outside the deck is set dressing with no collision or queries.
 local shared = require(game.ReplicatedStorage.SlothModules).Config
 local Types = require(script.Parent.Modes.ModeInterface)
-local T, C = shared.Tuning, shared.Theme
+local T, C, Hero = shared.Tuning, shared.Theme, shared.HeroMeshes
 local A, B = T.Arena, T.Bot
 
 local Arena = {}
@@ -150,53 +150,30 @@ function Arena.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Stag
 				metal
 			)
 		)
-		local hoop = kit.decor(kit.dress(kit.disk(arena, "Chandelier", 5, 0.6, at.Position, palette.inlay), metal))
-		hoop.CastShadow = false
-		for n = 1, 8 do
-			local a = math.pi / 4 * n
-			kit.decor(
-				kit.block(
-					arena,
-					"Beacon",
-					Vector3.new(0.5, 0.9, 0.5),
-					at * CFrame.new(math.cos(a) * 5, 0.8, math.sin(a) * 5),
-					C.titleCards[1],
-					true
-				)
-			)
-		end
+		-- Chandelier mesh, pivoted at its hoop centre, hanging from the chain (no collision).
+		local chandelier = kit.hero("ArenaChandelier", arena, at)
 		local light = Instance.new("PointLight")
 		light.Color = palette.cloth
 		light.Range = 36
 		light.Brightness = 1.2
-		light.Parent = hoop
+		light.Parent = chandelier:FindFirstChild("ArenaChandelier")
 	end
 
-	-- Ornate dinner plate: the trap door (porcelain, same radius and collision as before) plus thin
-	-- gilded bands and a well on top that hide while the door telegraphs or opens.
+	-- Ornate dinner plate: the trap door (porcelain, same radius and collision as before) plus the dinner
+	-- plate mesh, sunk so its porcelain face is flush with the deck. The mesh has no collision and hides
+	-- while the door telegraphs or opens.
 	local door =
 		kit.disk(arena, "Trap Door", A.trapDoorRadius + 0.08, 1, A.center - Vector3.yAxis * 0.49, palette.plate)
+	local plate = kit.hero(
+		"DinnerPlateTrapDoor",
+		arena,
+		CFrame.new(A.center + Vector3.yAxis * (Hero.plateFaceLift - Hero.plateFaceHeight))
+	)
 	local ornaments: { BasePart } = {}
-	local function ornament(name: string, r: number, top: number, color: Color3, material: Enum.Material?)
-		local p = kit.decor(kit.disk(arena, name, r, 0.02, A.center + Vector3.yAxis * (top - 0.01), color))
-		if material then
-			kit.dress(p, material)
+	for _, p in plate:GetChildren() do
+		if p:IsA("BasePart") then
+			table.insert(ornaments, p)
 		end
-		p.CastShadow = false
-		table.insert(ornaments, p)
-	end
-	ornament("Plate Band", 33.5, 0.03, palette.plateRim, metal)
-	ornament("Plate Face", 32.3, 0.05, palette.plate)
-	ornament("Plate Band", 23.6, 0.07, palette.plateRim, metal)
-	ornament("Plate Well", 23, 0.09, palette.plateWell)
-	for n = 1, 24 do
-		local a = 2 * math.pi / 24 * n
-		local at = A.center + Vector3.new(math.cos(a) * 34.8, 0, math.sin(a) * 34.8)
-		local bead = kit.decor(
-			kit.dress(kit.disk(arena, "Plate Bead", 0.55, 0.06, at + Vector3.yAxis * 0.04, palette.plateRim), metal)
-		)
-		bead.CastShadow = false
-		table.insert(ornaments, bead)
 	end
 	local state = "CLOSED"
 	local shown = true

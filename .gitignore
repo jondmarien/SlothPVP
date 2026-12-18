@@ -3,6 +3,8 @@
 *.rbxlx
 *.rbxm
 *.rbxmx
+# Hero mesh models Rojo syncs into ServerStorage.HeroMeshes are source, not build output
+!assets/models/HeroMeshes/*.rbxm
 
 # Roblox Studio lock files
 *.rbxl.lock
