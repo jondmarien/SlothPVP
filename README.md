@@ -102,7 +102,7 @@ rojo serve default.project.json
 
 1. Open the SlothPVP place in Roblox Studio and save a backup before syncing.
 2. In **Explorer**, select **Workspace** and confirm **AuthorityMode** is **Server**. In **Avatar Settings → Movement → Motion System**, select **Classic Movement**. High-Fidelity is optional and untested.
-3. In **Plugins → Rojo**, connect to **localhost:34873**. Check that the sync preview says SlothPVP.
+3. In **Plugins → Rojo**, connect to **localhost:34873**. Check that the sync preview says SlothPVP. Keep Rojo's **Sync fallback** setting on (the default): the hero mesh models in `assets/models/HeroMeshes` sync into **ServerStorage.HeroMeshes** through it, because the plugin can't set a MeshPart's mesh directly. With it off, the meshes arrive without geometry; build a place file instead.
 4. Press **Play**. The server builds Dusk Plaza at runtime. Each match builds the stages it needs, keeps only the active one in Workspace and destroys them at match end.
 
 For a standalone local build, run `rojo build default.project.json -o SlothPVP.rbxl` and open the resulting file in Studio. Standalone builds can lack the experience’s Avatar Settings. Use the synced experience to evaluate Classic Movement.
