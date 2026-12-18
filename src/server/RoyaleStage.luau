@@ -85,7 +85,7 @@ function Royale.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Sta
 		end,
 		tick = tick,
 		setHour = function(index: number)
-			local accent = if index > T.Match.rounds then C.midnightAura else C.clock[index]
+			local accent = if index > T.Match.rounds then C.midnightAura else C.titleCards[index]
 			for _, p in royale:GetChildren() do
 				if p:IsA("BasePart") and (p.Name == "Rim" or p.Name == "Trim") then
 					p.Color = accent

@@ -108,7 +108,11 @@ assert(
 	"cards"
 )
 assert(Rules.titleCard(2) == "ROUND 2" and Rules.titleCard(6) == "ROUND 6", "round cards")
-assert(S.Theme.titleCards[4] == S.Theme.clock[4] and S.Theme.titleCards[7] == Color3.new(0, 0, 0), "card colors")
+assert(#S.Theme.titleCards == 7 and S.Theme.titleCards[4] == Color3.fromHex("E11D2A"), "card colors")
+assert(
+	S.Theme.titleCards[7] == Color3.fromHex("0B0610") and S.Theme.midnightAura == Color3.fromHex("DC143C"),
+	"midnight card"
+)
 
 -- Lust timers: a tag in the final 10 s resets the clock to 18 s; 15 s without a tag auto-swaps.
 assert(Rules.lustTagClock(10) == 18 and Rules.lustTagClock(3) == 18, "final-stretch reset")

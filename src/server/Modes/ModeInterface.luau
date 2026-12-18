@@ -41,6 +41,10 @@ export type StageKit = {
 	) -> Part,
 	-- A pose `distance` from the centre in direction `dir`, at spawn height, facing the centre.
 	pose: (dir: Vector3, distance: number) -> CFrame,
+	-- Sets a Theme material while keeping SmoothPlastic physics, so a reskin never changes movement feel.
+	dress: (part: BasePart, material: Enum.Material) -> BasePart,
+	-- Pure set dressing: no collision, queries or touches, so it never affects gameplay.
+	decor: (part: BasePart) -> BasePart,
 }
 
 -- Hints for the practice bot. goal = move toward, flee = move away from, dodge = threats to sidestep.

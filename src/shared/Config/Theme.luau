@@ -1,18 +1,60 @@
 --!strict
 local rgb = Color3.fromRGB
--- Playtest clock colors shared by the sky, arena accents and clock text.
-local clock = table.freeze({
-	rgb(255, 220, 65),
-	rgb(255, 151, 43),
-	rgb(255, 88, 12),
-	rgb(255, 42, 35),
-	rgb(167, 18, 22),
-	rgb(220, 20, 60),
-	rgb(0, 0, 0),
+local hex = Color3.fromHex
+local M = Enum.Material
+-- PROPOSED 6 PM -> 12 AM ramp (docs/art-direction/01), not separately locked: swap these values freely.
+-- Title-card / clock color per hour: 6 PM DUSK, 7 PM, 8 PM, 9 PM DEMON TIME, 10 PM, 11 PM, then 12 AM
+-- MIDNIGHT (near-black text with a crimson aura, only before a Sloth result). The ramp keeps darkening
+-- through 11 PM; bright crimson is saved for the Midnight aura.
+local titleCards = table.freeze({
+	hex("FFD447"),
+	hex("FF8F2E"),
+	hex("E8500F"),
+	hex("E11D2A"),
+	hex("A8121F"),
+	hex("8E0B2E"),
+	hex("0B0610"),
 })
-local function sky(color: Color3, decay: Color3, haze: number, density: number)
-	return table.freeze({ Color = color, Decay = decay, Haze = haze, Density = density, Glare = 0.2 })
+local midnightAura = hex("DC143C")
+-- PROPOSED sky gradient per hour, split from the title-card color: top of the sky, then low sky.
+local function gradient(top: string, low: string)
+	return table.freeze({ top = hex(top), low = hex(low) })
 end
+local skyGradient = table.freeze({
+	gradient("F6A04A", "FFD447"),
+	gradient("E0663A", "FF8F2E"),
+	gradient("8E2A3A", "E8500F"),
+	gradient("3A0A1E", "E11D2A"),
+	gradient("240818", "A8121F"),
+	gradient("140612", "6E0A2A"),
+	gradient("05030A", "2A0B1E"),
+})
+-- Atmosphere per hour: Color tints the low sky, Decay tints the sky away from the sun. Haze stays low
+-- because the skybox already paints the gradient; high haze floods the whole sky one flat color.
+local haze = { 0.7, 0.65, 0.6, 0.5, 0.5, 0.45, 0.4 }
+local density = { 0.28, 0.29, 0.3, 0.32, 0.31, 0.3, 0.3 }
+local sky = {}
+for i, g in skyGradient do
+	sky[i] = table.freeze({ Color = g.low, Decay = g.top, Haze = haze[i], Density = density[i], Glare = 0 })
+end
+-- Per-hour skybox faces drawn from skyGradient by tools/sky.py (assets/sky/). Re-run it and re-upload
+-- after changing the gradient. The four side faces share one image.
+local function faces(side: string, up: string)
+	return table.freeze({ side = "rbxassetid://" .. side, up = "rbxassetid://" .. up })
+end
+local skybox = table.freeze({
+	down = "rbxassetid://136595621318243",
+	hours = table.freeze({
+		faces("71950520982577", "106498208493438"),
+		faces("118789663716755", "72671613215812"),
+		faces("100790379976975", "127972199430944"),
+		faces("108690298905593", "135457968797542"),
+		faces("79582435165959", "86768686183436"),
+		faces("76132389661689", "138734451870537"),
+		faces("96726390595962", "124246484020213"),
+	}),
+})
+local family = "rbxasset://fonts/families/"
 return table.freeze({
 	ink = rgb(21, 22, 43),
 	panel = rgb(39, 40, 68),
@@ -20,8 +62,16 @@ return table.freeze({
 	cream = rgb(255, 246, 223),
 	gold = rgb(255, 195, 76),
 	coral = rgb(255, 86, 95),
+	-- Mint is reserved for protective states (respawn shield) and existing HUD cues; not for stages.
 	mint = rgb(81, 242, 204),
 	lilac = rgb(180, 148, 255),
+	-- Locked typography: gothic display for title cards (DUSK, DEMON TIME, MIDNIGHT), serif everywhere
+	-- else. Set FontFace explicitly (Gotham was removed and maps to Montserrat).
+	fonts = table.freeze({
+		display = Font.new(family .. "GrenzeGotisch.json", Enum.FontWeight.Heavy),
+		serif = Font.new(family .. "Merriweather.json", Enum.FontWeight.Regular),
+		serifBold = Font.new(family .. "Merriweather.json", Enum.FontWeight.Bold),
+	}),
 	styles = table.freeze({
 		Unicycle = rgb(255, 135, 82),
 		Hedgehog = rgb(67, 159, 255),
@@ -30,21 +80,70 @@ return table.freeze({
 		Zombie = rgb(156, 235, 99),
 		Caveman = rgb(235, 170, 103),
 	}),
-	clock = clock,
-	midnightAura = clock[6],
-	-- Title cards: text color per round (Yellow, Orange, Deep Orange, Red, Deep Red, Crimson), then
-	-- Midnight (Black text with a Crimson aura) only before a Sloth result.
-	titleCards = clock,
+	titleCards = titleCards,
+	midnightAura = midnightAura,
+	skyGradient = skyGradient,
+	sky = table.freeze(sky),
+	skybox = skybox,
 	clockFace = table.freeze({ case = rgb(74, 44, 28), face = rgb(255, 246, 223), hands = rgb(21, 22, 43) }),
-	-- Placeholder stage palettes; swap freely once the art style is decided.
-	stages = table.freeze({
-		Arena = table.freeze({ floor = rgb(73, 74, 108), accent = clock[1], tint = rgb(255, 246, 223) }),
-		Obby = table.freeze({
-			floor = rgb(66, 92, 84),
-			accent = rgb(81, 242, 204),
-			obstacle = rgb(118, 92, 160),
-			tint = rgb(200, 255, 236),
+	-- Dusk Plaza lobby (locked direction: exactly two portals, IGNORANCE and HUBRIS; visual only).
+	lobby = table.freeze({
+		plaza = hex("2B2630"),
+		plazaMaterial = M.Slate,
+		trim = hex("C9A24A"),
+		pillar = hex("3A3540"),
+		stone = M.Basalt,
+		lamp = hex("D9480F"),
+		path = hex("4A4450"),
+		moon = hex("B3122A"),
+		sign = hex("FFF1D0"),
+		ignorance = table.freeze({ arch = hex("8C8A92"), vortex = hex("E6DDF5"), material = M.Limestone }),
+		hubris = table.freeze({
+			arch = hex("6B5320"),
+			trim = hex("C9A24A"),
+			vortex = hex("DC143C"),
+			gate = hex("1A1418"),
+			step = hex("241E26"),
+			material = M.Marble,
 		}),
+	}),
+	stages = table.freeze({
+		-- ARENA (locked direction): elegant banquet hall, no clock elements; the trap door is an ornate plate.
+		Arena = table.freeze({
+			floor = hex("3B2418"),
+			floorAlt = hex("4A2E1E"),
+			floorMaterial = M.WoodPlanks,
+			inlay = hex("C9A24A"),
+			plate = hex("F4EEE2"),
+			plateRim = hex("C9A24A"),
+			plateWell = hex("E7DECD"),
+			column = hex("1E1A22"),
+			columnMaterial = M.Marble,
+			drape = hex("6E0A1E"),
+			cloth = hex("EFE8DA"),
+			table = hex("2A1810"),
+			hall = hex("120D12"),
+			tint = rgb(255, 246, 223),
+		}),
+		-- OBBY (locked direction): one solid floor; lava only surrounds the stage.
+		Obby = table.freeze({
+			floor = hex("5B5257"),
+			floorMaterial = M.Slate,
+			-- Oxblood masonry: dark iron/Metal read as flat black against the dusk sky.
+			obstacle = hex("6A2E28"),
+			obstacleMaterial = M.Brick,
+			-- Decor on each gym piece: gold cap, stone plinth, ember seam (no collision).
+			cap = hex("C9A24A"),
+			capMaterial = M.Metal,
+			plinth = hex("4A3F3E"),
+			plinthMaterial = M.Basalt,
+			seam = hex("FF6A1F"),
+			ramp = hex("6E6469"),
+			cliff = hex("3A2D2B"),
+			lava = hex("D9400C"),
+			tint = rgb(255, 214, 196),
+		}),
+		-- ROYALE is still open: placeholder palette, unchanged.
 		Royale = table.freeze({
 			floor = rgb(92, 70, 64),
 			accent = rgb(255, 151, 43),
@@ -72,14 +171,5 @@ return table.freeze({
 		Shocked = rgb(255, 220, 65),
 		Fat = rgb(235, 170, 103),
 		NoSprint = rgb(180, 148, 255),
-	}),
-	sky = table.freeze({
-		sky(clock[1], rgb(255, 157, 65), 1.4, 0.32),
-		sky(clock[2], rgb(239, 92, 44), 1.6, 0.34),
-		sky(clock[3], rgb(195, 50, 30), 1.8, 0.36),
-		sky(clock[4], rgb(151, 18, 38), 2.6, 0.43),
-		sky(clock[5], rgb(91, 9, 24), 2, 0.39),
-		sky(clock[6], rgb(71, 5, 28), 1.9, 0.38),
-		sky(clock[7], clock[6], 1.7, 0.4),
 	}),
 })
