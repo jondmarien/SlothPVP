@@ -32,6 +32,47 @@ return table.freeze({
 	}),
 	clock = clock,
 	midnightAura = clock[6],
+	-- Title cards: text color per round (Yellow, Orange, Deep Orange, Red, Deep Red, Crimson), then
+	-- Midnight (Black text with a Crimson aura) only before a Sloth result.
+	titleCards = clock,
+	clockFace = table.freeze({ case = rgb(74, 44, 28), face = rgb(255, 246, 223), hands = rgb(21, 22, 43) }),
+	-- Placeholder stage palettes; swap freely once the art style is decided.
+	stages = table.freeze({
+		Arena = table.freeze({ floor = rgb(73, 74, 108), accent = clock[1], tint = rgb(255, 246, 223) }),
+		Obby = table.freeze({
+			floor = rgb(66, 92, 84),
+			accent = rgb(81, 242, 204),
+			obstacle = rgb(118, 92, 160),
+			tint = rgb(200, 255, 236),
+		}),
+		Royale = table.freeze({
+			floor = rgb(92, 70, 64),
+			accent = rgb(255, 151, 43),
+			crumble = rgb(255, 86, 95),
+			tint = rgb(255, 214, 196),
+		}),
+	}),
+	-- One color per game on the pick screen (always shown with its label).
+	games = table.freeze({
+		Greed = rgb(255, 195, 76),
+		Gluttony = rgb(255, 151, 43),
+		Lust = rgb(255, 120, 190),
+		Envy = rgb(156, 235, 99),
+		Wrath = rgb(255, 86, 95),
+		Pride = rgb(180, 148, 255),
+	}),
+	-- Status chips and world highlights.
+	status = table.freeze({
+		Lovestruck = rgb(255, 120, 190),
+		Satisfied = rgb(81, 242, 204),
+		Enraged = rgb(255, 86, 95),
+		Spiteful = rgb(156, 235, 99),
+		Oil = rgb(40, 34, 28),
+		Glue = rgb(225, 244, 255),
+		Shocked = rgb(255, 220, 65),
+		Fat = rgb(235, 170, 103),
+		NoSprint = rgb(180, 148, 255),
+	}),
 	sky = table.freeze({
 		sky(clock[1], rgb(255, 157, 65), 1.4, 0.32),
 		sky(clock[2], rgb(239, 92, 44), 1.6, 0.34),

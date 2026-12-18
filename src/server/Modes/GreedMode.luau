@@ -1,4 +1,6 @@
 --!strict
+-- GREED (Arena): apples drop for 1 s, then stay until eaten; at most 2 on stage. Most apples wins.
+-- `onEat` lets GLUTTONY build on these exact rules.
 local Types = require(script.Parent.ModeInterface)
 local S = require(game.ReplicatedStorage.SlothModules).Config
 local T = S.Tuning
@@ -6,7 +8,7 @@ local G, A = T.Greed, T.Arena
 local rng = Random.new()
 type Apple = { part: Part, leaf: Part, position: Vector3, born: number }
 local Greed = {}
-function Greed.new(): Types.Mode
+function Greed.new(id: string?, onEat: ((Types.Fighter) -> ())?): Types.Mode
 	local context: Types.ModeContext
 	local scores: { [Types.Fighter]: number } = {}
 	local apples: { Apple } = {}
@@ -26,7 +28,7 @@ function Greed.new(): Types.Mode
 		p.Size = Vector3.new(2.25, 2.05, 2.25)
 		p.Position = pos + Vector3.yAxis * G.dropHeight
 		p.Color = S.Theme.coral
-		p.Parent = context.stage
+		p.Parent = context.stage.model
 		local leaf = p:Clone()
 		leaf.Name = "Leaf"
 		leaf.Color = S.Theme.mint
@@ -51,9 +53,8 @@ function Greed.new(): Types.Mode
 			local best = G.applePickupRadius
 			local winner: Types.Fighter? = nil
 			for _, f in context.fighters do
-				local c = if f:IsA("Player") then f.Character else f
-				local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not r or not r:GetAttribute("Playing") or now < r:GetAttribute("LockUntil") then
+				local r = Types.root(f)
+				if not r or not Types.active(r, now) then
 					continue
 				end
 				local d = (r.Position - a.position).Magnitude
@@ -66,11 +67,14 @@ function Greed.new(): Types.Mode
 				scores[winner] += 1
 				a.part:Destroy()
 				table.remove(apples, i)
+				if onEat then
+					onEat(winner)
+				end
 			end
 		end
 	end
 	return {
-		id = "Greed",
+		id = id or "Greed",
 		Init = function(_, ctx)
 			context = ctx
 			for _, f in ctx.fighters do
@@ -81,21 +85,25 @@ function Greed.new(): Types.Mode
 			nextDrop = time()
 		end,
 		Tick = tickRound,
-		Nearest = function(_, pos)
+		OnHit = function() end,
+		OnRingOut = function() end,
+		GetScores = function()
+			return scores
+		end,
+		Winner = function()
+			return Types.highest(context.fighters, scores)
+		end,
+		Advise = function(_, f)
+			local r = Types.root(f)
 			local best, nearest = math.huge, nil :: Vector3?
 			for _, a in apples do
-				local d = (pos - a.position).Magnitude
+				local d = if r then (r.Position - a.position).Magnitude else 0
 				if time() - a.born >= G.appleArmSeconds and d < best then
 					best = d
 					nearest = a.position
 				end
 			end
-			return nearest
-		end,
-		OnHit = function() end,
-		OnRingOut = function() end,
-		GetScores = function()
-			return scores
+			return { goal = nearest, attack = true }
 		end,
 		End = function()
 			for _, a in apples do

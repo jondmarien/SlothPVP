@@ -42,16 +42,24 @@ return function(b: Modules.Body, target: Modules.Body, dt: number?): boolean
 		end
 		range *= math.clamp(1 - (waveEnd - now) / linger, 0, 1)
 	end
+	-- Gluttony: a fat victim's body extends past its root, so pad reach and arc by the extra radius.
+	-- Unchanged (zero padding) for every other fighter.
+	local pad = S.Tuning.Gluttony.bodyRadius * (Sim.modifiers(v, now).hitbox - 1)
 	-- Reject misses against the single opponent before issuing a spatial query.
 	local delta = v.Position - origin
-	if delta.Magnitude > range or now < v:GetAttribute("LockUntil") or now < v:GetAttribute("InvulnerableUntil") then
+	if
+		delta.Magnitude > range + pad
+		or now < v:GetAttribute("LockUntil")
+		or now < v:GetAttribute("InvulnerableUntil")
+	then
 		return false
 	end
 	local dir = if Sim.flat(delta).Magnitude < 0.01 then facing else Sim.unit(delta)
 	-- The clap uses its horizontal swing arc. The disjoint wave also rejects targets above/below the cone.
 	local angle = if direct then W.arcDegrees[w.arc] else W.cymbalsConeDegrees
 	local direction = if direct or delta.Magnitude < 0.01 then dir else delta.Unit
-	if direction:Dot(facing) < math.cos(math.rad(angle / 2)) - 0.0001 then
+	local slack = if pad > 0 then math.asin(math.clamp(pad / math.max(delta.Magnitude, 0.01), 0, 1)) else 0
+	if direction:Dot(facing) < math.cos(math.min(math.pi, math.rad(angle / 2) + slack)) - 0.0001 then
 		return false
 	end
 	local params = filters[w.id]
@@ -59,11 +67,12 @@ return function(b: Modules.Body, target: Modules.Body, dt: number?): boolean
 	params.ExcludeInstances = { r.Parent :: Model }
 	local parts
 	if direct then
-		local mid = origin + facing * range / 2
+		local reach = range + pad
+		local mid = origin + facing * reach / 2
 		local box = CFrame.lookAt(mid, mid + facing)
-		parts = workspace:GetPartBoundsInBox(box, Vector3.new(range * 2, range * 2, range), params)
+		parts = workspace:GetPartBoundsInBox(box, Vector3.new(reach * 2, reach * 2, reach), params)
 	else
-		parts = workspace:GetPartBoundsInRadius(origin, range, params)
+		parts = workspace:GetPartBoundsInRadius(origin, range + pad, params)
 	end
 	params.IncludeInstances = {}
 	params.ExcludeInstances = {}

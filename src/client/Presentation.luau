@@ -21,17 +21,26 @@ local function ping(speed: number)
 end
 -- `sloth` is true only when the match is drawn after six rounds and Sloth decides it. Midnight is
 -- reserved for that case; otherwise the clock stops at the final round's hour.
-local function roundPresentation(round: number, phase: string, trap: string, sloth: boolean?, heading: TextLabel)
+local lastStage: string? = nil
+local function roundPresentation(
+	round: number,
+	phase: string,
+	trap: string,
+	sloth: boolean?,
+	heading: TextLabel,
+	stage: string?
+)
 	if trap == "WARNING" and lastTrap ~= trap then
 		ping(1.4)
 	end
 	lastTrap = trap
 	local midnight = phase == "Result" and sloth == true
 	local index = if midnight then M.rounds + 1 else math.clamp(round, 1, M.rounds)
-	if index == last then
+	if index == last and stage == lastStage then
 		return
 	end
 	last = index
+	lastStage = stage
 	heading.TextColor3 = C.clock[index]
 	heading.BackgroundColor3 = C.cream
 	heading.BackgroundTransparency = if index > M.firstDemonTimeRound then 0 else 1
@@ -39,7 +48,13 @@ local function roundPresentation(round: number, phase: string, trap: string, slo
 	heading.TextStrokeTransparency = if midnight then 0 else 1
 	local duration = TweenInfo.new(M.atmosphereTweenSeconds)
 	local clock = if midnight then 24 + M.endClockTime else M.clockTimes[index]
-	Tween:Create(Lighting, duration, { ClockTime = clock, Ambient = C.sky[index].Color:Lerp(C.slate, 0.6) }):Play()
+	-- Per-stage palette: a light tint over the hour's ambient, from Theme.stages.
+	local palette = stage and (C.stages :: any)[stage]
+	local ambient = C.sky[index].Color:Lerp(C.slate, 0.6)
+	if palette then
+		ambient = ambient:Lerp(palette.tint, 0.15)
+	end
+	Tween:Create(Lighting, duration, { ClockTime = clock, Ambient = ambient }):Play()
 	Tween:Create(atmosphere, duration, C.sky[index]):Play()
 	if index == M.firstDemonTimeRound then
 		ping(0.52)
@@ -73,4 +88,90 @@ local function protection(root: BasePart)
 	shield.FillTransparency = 0.65 + 0.15 * math.cos(remaining * 4 * math.pi)
 end
 
-return table.freeze({ round = roundPresentation, protection = protection })
+-- Placeholder grandfather clock: the hour hand ticks to this round's hour while the pendulum swings,
+-- then the title card appears in the round's color. Midnight is black text with a crimson aura.
+-- Client-only UI; it never decides gameplay timing (the server's Intro phase does).
+local function cutscene(screen: ScreenGui, index: number, title: string)
+	local F = C.clockFace
+	local seconds = M.cutsceneSeconds
+	local root = Instance.new("Frame")
+	root.Name = "Cutscene"
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromOffset(420, 300)
+	root.BackgroundTransparency = 1
+	local scale = Instance.new("UIScale")
+	scale.Scale = math.min(1, screen.AbsoluteSize.Y / 420, screen.AbsoluteSize.X / 460)
+	scale.Parent = root
+	local function box(name: string, parent: Instance, x: number, y: number, w: number, h: number, color: Color3)
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.Position = UDim2.fromOffset(x, y)
+		f.Size = UDim2.fromOffset(w, h)
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.Parent = parent
+		return f
+	end
+	local case = box("Case", root, 20, 10, 140, 280, F.case)
+	Instance.new("UICorner").Parent = case
+	local face = box("Face", case, 15, 15, 110, 110, F.face)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = face
+	local function hand(name: string, length: number, width: number, angle: number)
+		local pivot = box(name, face, 55, 55, 0, 0, F.hands)
+		pivot.Rotation = angle
+		box("Arm", pivot, -width / 2, -length, width, length, F.hands)
+		return pivot
+	end
+	-- 12-hour dial angle for this round's ClockTime (Midnight = 12 o'clock).
+	local hour = if index > M.rounds then 24 + M.endClockTime else M.clockTimes[index]
+	local angle = (hour % 12) * 30
+	local hourHand = hand("Hour", 30, 6, angle - 30)
+	local minuteHand = hand("Minute", 44, 3, -360)
+	local pendulum = box("Pendulum", case, 69, 135, 2, 0, F.hands)
+	pendulum.AnchorPoint = Vector2.new(0.5, 0)
+	box("Bob", pendulum, -12, 110, 24, 24, C.gold)
+	pendulum.Rotation = -18
+	local card = Instance.new("TextLabel")
+	card.Name = "TitleCard"
+	card.Position = UDim2.fromOffset(170, 110)
+	card.Size = UDim2.fromOffset(250, 80)
+	card.BackgroundTransparency = 1
+	card.Font = Enum.Font.GothamBlack
+	card.TextScaled = true
+	card.Text = title
+	card.TextColor3 = C.titleCards[index]
+	card.TextTransparency = 1
+	card.Parent = root
+	if index > M.rounds then
+		local aura = Instance.new("UIStroke")
+		aura.Color = C.midnightAura
+		aura.Thickness = 4
+		aura.Parent = card
+	else
+		card.TextStrokeColor3 = C.ink
+		card.TextStrokeTransparency = 0.4
+	end
+	root.Parent = screen
+	local ease = TweenInfo.new(seconds * 0.6, Enum.EasingStyle.Back)
+	Tween:Create(hourHand, ease, { Rotation = angle }):Play()
+	Tween:Create(minuteHand, ease, { Rotation = 0 }):Play()
+	local swing = Tween:Create(
+		pendulum,
+		TweenInfo.new(seconds / 3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{
+			Rotation = 18,
+		}
+	)
+	swing:Play()
+	Tween:Create(card, TweenInfo.new(seconds * 0.3), { TextTransparency = 0 }):Play()
+	ping(if index > M.rounds then 0.4 else 0.8)
+	task.delay(seconds + 0.25, function()
+		swing:Cancel()
+		root:Destroy()
+	end)
+end
+
+return table.freeze({ round = roundPresentation, protection = protection, cutscene = cutscene })

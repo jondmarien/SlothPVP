@@ -51,6 +51,95 @@ function Sim.applyFacing(b: Body, feel: Motion.Feel?)
 		b.face.MaxAngularVelocity = radians
 	end
 end
+-- Round modifiers set by the Sin modes. They live on the character Model, not the root: Server
+-- Authority caps each instance's attribute payload at 1024 bytes, and the root already carries the
+-- simulation state. Model attributes replicate to every client, so prediction reads the same values.
+function Sim.effects(r: BasePart): Instance
+	return r.Parent or r
+end
+-- Round modifiers read by every step.
+export type Modifiers = {
+	speed: number, -- fat stage x Oil
+	capped: boolean, -- Pride: cannot sprint
+	regen: number, -- Envy Enraged
+	cooldown: number, -- Envy Spiteful
+	canSwing: boolean, -- Wrath Shocked
+	glued: boolean, -- Wrath Glue
+	hitbox: number, -- Gluttony fat stage
+}
+local DEBUFFS = { "Oil", "Glue", "Shocked" }
+function Sim.modifiers(r: BasePart, now: number): Modifiers
+	local e = Sim.effects(r)
+	local fat = T.Gluttony.stages[e:GetAttribute("FatStage") or 0]
+	local aura = e:GetAttribute("Aura")
+	local speed = if fat then fat.speed else 1
+	if now < (e:GetAttribute("OilUntil") or 0) then
+		speed *= T.Wrath.oilSpeedMultiplier
+	end
+	return {
+		speed = speed,
+		capped = e:GetAttribute("NoSprint") == true,
+		regen = if aura == "Enraged" then T.Lust.enragedStaminaMultiplier else 1,
+		cooldown = if aura == "Spiteful" then T.Lust.spitefulCooldownMultiplier else 1,
+		canSwing = now >= (e:GetAttribute("ShockedUntil") or 0),
+		glued = now < (e:GetAttribute("GlueUntil") or 0),
+		hitbox = if fat then fat.hitbox else 1,
+	}
+end
+-- Glue suppresses jumping through the Humanoid property the experience uses, and restores the
+-- StarterPlayer default as soon as it wears off.
+-- Fetched once: simulation callbacks may not call GetService.
+local starter = game:GetService("StarterPlayer")
+function Sim.applyGlue(hum: Humanoid, glued: boolean)
+	if hum.UseJumpPower then
+		local value = if glued then 0 else starter.CharacterJumpPower
+		if hum.JumpPower ~= value then
+			hum.JumpPower = value
+		end
+	else
+		local value = if glued then 0 else starter.CharacterJumpHeight
+		if hum.JumpHeight ~= value then
+			hum.JumpHeight = value
+		end
+	end
+end
+-- Clears every mode effect. Modes call it in End(); MatchManager calls it again at round end.
+function Sim.clearEffects(r: BasePart)
+	local e = Sim.effects(r)
+	e:SetAttribute("FatStage", 0)
+	e:SetAttribute("Aura", "")
+	e:SetAttribute("Role", "")
+	e:SetAttribute("NoSprint", false)
+	for _, name in DEBUFFS do
+		e:SetAttribute(name .. "Until", 0)
+	end
+end
+export type Status = { key: string, text: string, ends: number }
+-- Glanceable status chips. `ends` is 0 for untimed states, else the time() the debuff wears off.
+function Sim.status(r: BasePart, now: number): { Status }
+	local e = Sim.effects(r)
+	local out: { Status } = {}
+	for _, key in { "Role", "Aura" } do
+		local value = e:GetAttribute(key)
+		if typeof(value) == "string" and value ~= "" then
+			table.insert(out, { key = value, text = string.upper(value), ends = 0 })
+		end
+	end
+	for _, name in DEBUFFS do
+		local ends = e:GetAttribute(name .. "Until") or 0
+		if now < ends then
+			table.insert(out, { key = name, text = string.upper(name), ends = ends })
+		end
+	end
+	local fat = e:GetAttribute("FatStage") or 0
+	if fat > 0 then
+		table.insert(out, { key = "Fat", text = "FAT " .. fat, ends = 0 })
+	end
+	if e:GetAttribute("NoSprint") == true then
+		table.insert(out, { key = "NoSprint", text = "NO SPRINT", ends = 0 })
+	end
+	return out
+end
 function Sim.reset(b: Body, pose: CFrame, lock: number, active: boolean, style: string, weapon: string, invuln: number?)
 	local r = b.root
 	local now = time()
@@ -106,9 +195,11 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 	end
 	local w = S.Weapons[r:GetAttribute("Weapon")]
 	local feel = Sim.feel()
+	local mods = Sim.modifiers(r, now)
+	Sim.applyGlue(b.hum, mods.glued)
 	local canAct = r:GetAttribute("Playing") and now >= r:GetAttribute("LockUntil")
 	local startRoll = canAct and roll and not r:GetAttribute("RollHeld")
-	local startAttack = canAct and attack and not r:GetAttribute("AttackHeld")
+	local startAttack = canAct and mods.canSwing and attack and not r:GetAttribute("AttackHeld")
 	r:SetAttribute("RollHeld", roll)
 	r:SetAttribute("AttackHeld", attack)
 	b.hum.AutoRotate = controller ~= nil
@@ -130,7 +221,7 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 		local fire = now + (w.windupSeconds or W.startup[w.weight])
 		r:SetAttribute("SwingAt", now)
 		r:SetAttribute("StrikeAt", fire)
-		r:SetAttribute("NextSwing", fire + (w.reloadSeconds or W.cooldown[w.weight]))
+		r:SetAttribute("NextSwing", fire + (w.reloadSeconds or W.cooldown[w.weight]) * mods.cooldown)
 	end
 	local energy = r:GetAttribute("Energy")
 	local duration = if style.rollKind == "ArcaneShift" then R.wizardDuration else R.duration[style.roll]
@@ -172,11 +263,15 @@ function Sim.step(b: Body, dt: number, move: Vector3, roll: boolean, attack: boo
 			local still = r:GetAttribute("StillSeconds") + dt
 			r:SetAttribute("StillSeconds", math.min(still, delaySeconds))
 			local refill = math.max(0, still - delaySeconds)
-			energy = math.min(T.Stamina.max, energy + refill * T.Stamina.max / T.Stamina.stillRefillSeconds)
+			energy =
+				math.min(T.Stamina.max, energy + refill * mods.regen * T.Stamina.max / T.Stamina.stillRefillSeconds)
 		end
-		if energy <= 0 then
-			speed *= M.exhaustedSpeedMultiplier
+		-- Exhaustion and Pride's no-sprint cap are both "no sprint" speeds, so they do not stack.
+		local cap = if energy <= 0 then M.exhaustedSpeedMultiplier else 1
+		if mods.capped then
+			cap = math.min(cap, T.Pride.noSprintSpeedMultiplier)
 		end
+		speed *= cap * mods.speed
 		if controller then
 			local turn, _ = Motion.facing(feel)
 			local accelTime, decelTime = Motion.rampTimes(speed, feel)

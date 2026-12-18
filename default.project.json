@@ -49,6 +49,8 @@
         "RoundState": { "$className": "RemoteEvent" },
         "VoteMode": { "$className": "RemoteEvent" },
         "LoadoutSelect": { "$className": "RemoteEvent" },
+        "PickGame": { "$className": "RemoteEvent" },
+        "Forfeit": { "$className": "RemoteEvent" },
         "SyncStats": { "$className": "UnreliableRemoteEvent" }
       }
     },

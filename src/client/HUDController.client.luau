@@ -4,7 +4,8 @@ local Input = game:GetService("UserInputService")
 local Gui = game:GetService("GuiService")
 local RS = game:GetService("ReplicatedStorage")
 local Run = game:GetService("RunService")
-local S = require(RS.SlothModules).Config
+local Modules = require(RS.SlothModules)
+local S, Sim, Rules = Modules.Config, Modules.Simulation, Modules.MatchRules
 local C, T = S.Theme, S.Tuning
 local present = require(script.Parent.Presentation)
 local R = RS.Remotes
@@ -255,8 +256,129 @@ type Snapshot = {
 	trap: string?,
 	result: string?,
 	sloth: boolean?,
+	game: string?,
+	stage: string?,
+	picking: boolean?,
+	options: { string }?,
+	streak: number?,
+	canForfeit: boolean?,
+	rivalTags: string?,
+	summary: {
+		reason: string,
+		outcome: string,
+		you: { DistanceTravelled: number, WeaponSwings: number, RollsUsed: number },
+		them: { DistanceTravelled: number, WeaponSwings: number, RollsUsed: number },
+		verdict: { distance: number, swings: number, rolls: number }?,
+		wins: number,
+		losses: number,
+	}?,
 }
 local state: Snapshot = { phase = "Lobby", round = 0 }
+-- Panels that size themselves to fit the screen (pick and result screens).
+-- They sit below the scoreboard, and on touch they stay clear of the joystick and ability buttons.
+local function fit(p: GuiObject)
+	p.AnchorPoint = Vector2.new(0.5, 0.5)
+	local scale = Instance.new("UIScale")
+	local function resize()
+		local size = screen.AbsoluteSize
+		-- Same bounds as the loadout menu: between the scaled scoreboard and stamina bar.
+		local top = header.Position.Y.Offset + header.Size.Y.Offset * panelScale(header) + 6
+		local bottom = size.Y + bar.Position.Y.Offset - bar.Size.Y.Offset * panelScale(bar) - 6
+		local touch = Input.PreferredInput == Enum.PreferredInput.Touch
+		local fitted =
+			math.min(1, (size.X - (if touch then 300 else 20)) / p.Size.X.Offset, (bottom - top) / p.Size.Y.Offset)
+		-- Touch buttons are 56 px tall; never shrink them below 44 px.
+		scale.Scale = if touch then math.max(fitted, 44 / 56) else fitted
+		p.Position = UDim2.new(0.5, 0, 0, (top + bottom) / 2)
+	end
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	Input:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
+	resize()
+	scale.Parent = p
+end
+local function hex(color: Color3): string
+	return "#" .. color:ToHex()
+end
+
+-- Loser-picks screen: one button per legal game (label + color swatch), a timer bar, the pick highlighted.
+local pickPanel = panel("Pick", 0, 0, 520, 268, C.ink)
+fit(pickPanel)
+pickPanel.Visible = false
+local pickTitle = label(pickPanel, "", 12, 8, 496, 30, 20, C.cream)
+local pickTrack = panel("Timer", 16, 44, 488, 8, C.slate, pickPanel)
+local pickFill = panel("Fill", 0, 0, 488, 8, C.gold, pickTrack)
+local pickButtons: { TextButton } = {}
+local pickIds: { string } = {}
+local picked: string? = nil
+local function refreshPicks()
+	for i, b in pickButtons do
+		local id = pickIds[i]
+		local chosen = id ~= nil and id == picked
+		b.BackgroundColor3 = if chosen then C.gold else C.panel
+		b.TextColor3 = if chosen then C.ink else C.cream
+	end
+end
+for i = 1, 3 do
+	local b = button(pickPanel, "Option" .. i, "", 16, 60 + (i - 1) * 64, 488, 56, C.panel)
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.TextWrapped = true
+	b.TextSize = 14
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 56)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = b
+	panel("Swatch", -46, 11, 34, 34, C.gold, b)
+	b.Visible = false
+	b.Activated:Connect(function()
+		local id = pickIds[i]
+		if id and not picked and state.picking then
+			picked = id
+			R.PickGame:FireServer(id)
+			refreshPicks()
+		end
+	end)
+	table.insert(pickButtons, b)
+end
+
+-- Forfeit: always visible during a match, locked (with a label, not only color) until 3 straight losses.
+local forfeit = button(screen, "Forfeit", "", 0, 0, 214, 46, C.slate)
+pin(forfeit, 1, 0, -12, 8)
+forfeit.Visible = false
+forfeit.Activated:Connect(function()
+	if state.canForfeit then
+		R.Forfeit:FireServer()
+	end
+end)
+
+-- Post-match result screen: round wins and per-player stats; Sloth spells out the 2-of-3 verdict.
+local resultPanel = panel("Result", 0, 0, 480, 316, C.ink)
+fit(resultPanel)
+resultPanel.Visible = false
+local outcomeLabel = label(resultPanel, "", 12, 10, 456, 44, 32, C.gold)
+local reasonLabel = label(resultPanel, "", 12, 56, 456, 26, 15, C.cream)
+local tallyLabel = label(resultPanel, "", 12, 86, 456, 28, 18, C.cream)
+label(resultPanel, "LEAST EFFORT", 12, 122, 170, 26, 13, C.lilac)
+label(resultPanel, "YOU", 190, 122, 130, 26, 13, C.mint)
+local themHeading = label(resultPanel, "RIVAL", 330, 122, 138, 26, 13, C.coral)
+local statRows: { { name: string, key: string, you: TextLabel, them: TextLabel } } = {}
+for i, row in { { "Distance", "DistanceTravelled" }, { "Swings", "WeaponSwings" }, { "Rolls", "RollsUsed" } } do
+	local y = 152 + (i - 1) * 34
+	label(resultPanel, string.upper(row[1]), 12, y, 170, 30, 15, C.cream)
+	table.insert(statRows, {
+		name = row[1],
+		key = row[2],
+		you = label(resultPanel, "", 190, y, 130, 30, 18, C.cream),
+		them = label(resultPanel, "", 330, y, 138, 30, 18, C.cream),
+	})
+end
+local verdictLabel = label(resultPanel, "", 12, 260, 456, 44, 15, C.gold)
+verdictLabel.TextWrapped = true
+local resultAt = 0
+local lastCut = 0
+-- Own status chips (with debuff seconds) and the opponent's, above the stamina bar.
+local chips = label(bar, "", -60, -54, 438, 24, 14, C.cream)
+chips.RichText = true
+chips.TextStrokeTransparency = 0.35
 local seq = 0
 local prompts = label(bar, "", 0, -26, 318, 24, 14, C.cream)
 prompts.TextStrokeTransparency = 0.35
@@ -286,20 +408,125 @@ local function render(s: Snapshot)
 	end
 	open.Visible = lobby and not menu.Visible
 	controls()
-	present.round(s.round, s.phase, s.trap or "CLOSED", s.sloth, heading)
+	present.round(s.round, s.phase, s.trap or "CLOSED", s.sloth, heading, s.stage)
+	local def = s.game and S.Modes.games[s.game]
+	local hour = T.Match.clockTimes[math.clamp(s.round, 1, T.Match.rounds)] - 12
 	heading.Text = if lobby
 		then "D U S K    P L A Z A"
-		elseif s.phase == "Result" then (if s.sloth then "MIDNIGHT    /    SLOTH" else "FINAL    /    11 PM")
+		elseif s.phase == "Result" then (if s.sloth
+			then "MIDNIGHT    /    SLOTH"
+			else string.format("FINAL    /    %d PM", hour))
 		else string.format(
-			"%s    /    GREED    /    %d OF %d    /    %d PM",
-			if s.isDemonTime then "DEMON TIME" else "ARENA",
+			"%s    /    %s    /    %d OF %d    /    %d PM",
+			if s.isDemonTime then "DEMON TIME" else string.upper(s.stage or ""),
+			if def then def.displayName else "",
 			s.round,
 			T.Match.rounds,
-			T.Match.clockTimes[s.round] - 12
+			hour
 		)
 	left.Text = if lobby then "" else "YOU   " .. tostring(s.score)
 	right.Text = if lobby then "" else tostring(s.rival) .. "   " .. tostring(s.opponent)
 	count.Text = if lobby then "" else string.format("ROUND WINS     %d   /   %d", s.wins or 0, s.losses or 0)
+
+	-- Round-start cutscene, and Midnight only before a Sloth result.
+	if lobby then
+		lastCut = 0
+	elseif s.phase == "Intro" and lastCut ~= s.round then
+		lastCut = s.round
+		present.cutscene(screen, s.round, Rules.titleCard(s.round))
+	elseif s.phase == "Result" and s.sloth and lastCut <= T.Match.rounds then
+		lastCut = T.Match.rounds + 1
+		present.cutscene(screen, lastCut, Rules.titleCard(lastCut))
+	end
+
+	-- Pick screen.
+	local picking = s.phase == "Pick"
+	pickPanel.Visible = picking
+	if not picking then
+		picked = nil
+	end
+	local options = if s.picking then s.options or {} else {}
+	pickTitle.Text = if s.picking then "YOU LOST: PICK THE NEXT GAME" else "OPPONENT IS PICKING THE NEXT GAME"
+	for i, b in pickButtons do
+		local base = options[i]
+		pickIds[i] = base
+		b.Visible = base ~= nil
+		if base then
+			local g = S.Modes.games[Rules.resolve(base :: any, s.round + 1)]
+			b.Text = string.format("%s    /    %s\n%s", g.displayName, string.upper(g.stage), g.description)
+			local swatch = b:FindFirstChild("Swatch") :: Frame
+			swatch.BackgroundColor3 = (C.games :: any)[g.id]
+		end
+	end
+	refreshPicks()
+	if picking and s.picking and Input.PreferredInput == Enum.PreferredInput.Gamepad and not picked then
+		Gui.SelectedObject = pickButtons[1]
+	end
+
+	-- Forfeit button.
+	local inMatch = not lobby and s.phase ~= "Result"
+	local streak = s.streak or 0
+	forfeit.Visible = inMatch
+	forfeit.Active = s.canForfeit == true
+	forfeit.AutoButtonColor = forfeit.Active
+	forfeit.Selectable = forfeit.Active
+	forfeit.BackgroundColor3 = if forfeit.Active then C.coral else C.slate
+	forfeit.TextColor3 = if forfeit.Active then C.ink else C.cream
+	forfeit.Text = if forfeit.Active
+		then "FORFEIT MATCH"
+		elseif Rules.canForfeit(streak) then "FORFEIT AFTER ROUND"
+		else string.format("LOCKED  •  FORFEIT %d/%d", streak, T.Forfeit.lossStreak)
+
+	-- Result screen (after the Midnight cutscene when Sloth decides).
+	local sum = s.summary
+	if s.phase == "Result" and sum then
+		if resultAt == 0 then
+			resultAt = os.clock() + (if s.sloth then T.Match.cutsceneSeconds else 0)
+		end
+		local outcome = sum.outcome
+		outcomeLabel.Text = if outcome == "NoResult"
+			then "NO RESULT"
+			elseif outcome == "Draw" then "DRAW"
+			elseif outcome == "Win" then "YOU WIN"
+			elseif sum.reason == "AFK" then "AFK LOSS"
+			elseif sum.reason == "Forfeit" then "FORFEITED"
+			else "YOU LOSE"
+		outcomeLabel.TextColor3 = if outcome == "Win" then C.mint elseif outcome == "Loss" then C.coral else C.gold
+		reasonLabel.Text = s.result or ""
+		tallyLabel.Text = string.format("ROUND WINS     %d   /   %d", sum.wins, sum.losses)
+		themHeading.Text = string.upper(s.opponent or "RIVAL")
+		local verdict = sum.verdict
+		local mine, theirs = 0, 0
+		for _, row in statRows do
+			local you, them = (sum.you :: any)[row.key], (sum.them :: any)[row.key]
+			row.you.Text = tostring(you)
+			row.them.Text = tostring(them)
+			local who = if verdict
+				then (verdict :: any)[if row.key == "DistanceTravelled"
+					then "distance"
+					elseif row.key == "WeaponSwings" then "swings"
+					else "rolls"]
+				else 0
+			if who == 1 then
+				mine += 1
+			elseif who == 2 then
+				theirs += 1
+			end
+			row.you.TextColor3 = if who == 1 then C.mint else C.cream
+			row.them.TextColor3 = if who == 2 then C.mint else C.cream
+		end
+		verdictLabel.Text = if not verdict
+			then ""
+			elseif outcome == "Draw" then "SLOTH could not split it: neither player took two of three."
+			else string.format(
+				"SLOTH: %s used less effort in %d of 3 stats.",
+				if outcome == "Win" then "you" else s.opponent or "your rival",
+				if outcome == "Win" then mine else theirs
+			)
+	else
+		resultAt = 0
+		resultPanel.Visible = false
+	end
 end
 render(state)
 R.RoundState.OnClientEvent:Connect(render)
@@ -356,6 +583,8 @@ Run.PreRender:Connect(function()
 		elseif protected > 0 then
 			msg = string.format("PROTECTED    /    %.1f s", math.ceil(protected * 10) / 10)
 			color = C.mint
+		elseif s.trap == "WARNING" and s.stage == "Royale" then
+			msg = "EDGE CRUMBLING"
 		elseif s.trap == "WARNING" then
 			msg = "CENTRE OPENING"
 		elseif s.trap == "OPEN" then
@@ -364,7 +593,37 @@ Run.PreRender:Connect(function()
 			msg = "DEMON TIME"
 		end
 	end
+	if s.phase == "Intro" then
+		msg = ""
+	elseif s.phase == "Pick" and not s.picking then
+		msg = "Opponent is picking"
+	end
 	status.BackgroundColor3 = color
 	message.Text = msg
-	status.Visible = msg ~= ""
+	status.Visible = msg ~= "" and not resultPanel.Visible
+	-- Pick timer bar.
+	if s.phase == "Pick" then
+		pickFill.Size =
+			UDim2.fromScale(math.clamp(((s.ends or 0) - workspace:GetServerTimeNow()) / T.Pick.seconds, 0, 1), 1)
+	end
+	resultPanel.Visible = resultAt > 0 and os.clock() >= resultAt
+	-- Status chips: roles, auras, debuffs (with seconds left), fat stage, Pride's no-sprint handicap.
+	local text = ""
+	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if s.phase == "Round" and root then
+		local now = time()
+		local parts = {}
+		for _, chip in Sim.status(root, now) do
+			local tint = (C.status :: any)[chip.key] or C.cream
+			local seconds = if chip.ends > 0 then string.format(" %.1f", chip.ends - now) else ""
+			table.insert(parts, string.format('<font color="%s">%s%s</font>', hex(tint), chip.text, seconds))
+		end
+		if #parts > 0 then
+			text = "YOU  " .. table.concat(parts, "   ")
+		end
+		if s.rivalTags and s.rivalTags ~= "" then
+			text ..= (if text ~= "" then "     •     " else "") .. "RIVAL  " .. s.rivalTags
+		end
+	end
+	chips.Text = text
 end)

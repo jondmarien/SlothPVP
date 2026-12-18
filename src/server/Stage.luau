@@ -1,15 +1,17 @@
 --!strict
+-- Lobby (Dusk Plaza) plus the stage registry. Each match builds the stages it needs once, keeps only
+-- the active round's stage in Workspace, resets it between rounds and destroys all of them at match end.
 local shared = require(game.ReplicatedStorage.SlothModules).Config
+local Types = require(script.Parent.Modes.ModeInterface)
 local T, C = shared.Tuning, shared.Theme
 local A = T.Arena
-local function model(name: string)
+local function model(name: string, parent: Instance?)
 	local m = Instance.new("Model")
 	m.Name = name
-	m.Parent = workspace
+	m.Parent = parent
 	return m
 end
-local lobby = model("Dusk Plaza")
-local arena = model("ARENA")
+local lobby = model("Dusk Plaza", workspace)
 local function block(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, glow: boolean?): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -40,6 +42,38 @@ local function disk(
 	)
 	p.Shape = Enum.PartType.Cylinder
 	return p
+end
+-- One tangential plank of a ring segment. Planks overlap at the outer end, so a full set of
+-- A.segments planks makes a closed annulus between `inner` and `outer`.
+local theta = 2 * math.pi / A.segments
+local function plank(
+	parent: Instance,
+	name: string,
+	i: number,
+	inner: number,
+	outer: number,
+	top: number,
+	h: number,
+	color: Color3,
+	glow: boolean?
+): Part
+	local axis = CFrame.new(A.center) * CFrame.Angles(0, theta * i, 0)
+	return block(
+		parent,
+		name,
+		Vector3.new(2 * outer * math.tan(theta / 2) + 0.04, h, outer - inner),
+		axis * CFrame.new(0, top - h / 2, (inner + outer) / 2),
+		color,
+		glow
+	)
+end
+-- A pose `distance` studs from the centre in direction `dir`, at spawn height, facing the centre.
+local function pose(dir: Vector3, distance: number): CFrame
+	local up = Vector3.yAxis * A.spawnHeight
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	local unit = if flat.Magnitude > 0.001 then flat.Unit else Vector3.zAxis
+	local pos = A.center + unit * distance + up
+	return CFrame.lookAt(pos, A.center + up)
 end
 local function label(part: Part, title: string, color: Color3, height: number)
 	local b = Instance.new("BillboardGui")
@@ -88,64 +122,48 @@ end
 
 lobby:PivotTo(lobby:GetPivot() + Vector3.yAxis * T.Match.plazaHeight)
 
--- Tangential planks overlap at the outer ends. The inner ends bound a real hole.
-local center = A.center
-local theta = 2 * math.pi / A.segments
-for i = 1, A.segments do
-	local axis = CFrame.new(center) * CFrame.Angles(0, theta * i, 0)
-	local function strip(
-		name: string,
-		inner: number,
-		outer: number,
-		top: number,
-		h: number,
-		color: Color3,
-		glow: boolean?
-	)
-		return block(
-			arena,
-			name,
-			Vector3.new(2 * outer * math.tan(theta / 2) + 0.04, h, outer - inner),
-			axis * CFrame.new(0, top - h / 2, (inner + outer) / 2),
-			color,
-			glow
-		)
-	end
-	strip("Deck", A.trapDoorRadius, A.radius, 0, 2, C.slate)
-	strip("Rim", A.radius - 1, A.radius, 0.12, 0.55, if i % 8 == 0 then C.cream else C.clock[1], true)
-	strip("Track", 40, 40.28, 0.02, 0.15, C.panel)
-	strip("Lip", A.trapDoorRadius, A.trapDoorRadius + 0.65, 0.04, 0.4, C.mint, true)
-	if i % 4 == 0 then
-		strip("Mark", 52, 57, 0.03, 0.12, C.cream).Size = Vector3.new(0.38, 0.12, 5)
-		local h = if i % 8 == 0 then 28 else 14
-		local base = axis * CFrame.new(0, -5, 86)
-		block(arena, "Monolith", Vector3.new(6, h, 6), base, C.panel)
-		block(arena, "Beacon", Vector3.new(6.1, 0.5, 6.1), base * CFrame.new(0, h / 2, 0), C.clock[1], true)
-	end
+local kit: Types.StageKit = {
+	model = function(name: string)
+		return model(name)
+	end,
+	block = block,
+	disk = disk,
+	plank = plank,
+	pose = pose,
+}
+-- Every stage starts at the same radius; fighters start on opposite sides of the centre.
+local function spawnPose(index: number): CFrame
+	return pose(if index == 1 then Vector3.zAxis else -Vector3.zAxis, A.startOffset)
 end
-local door = disk(arena, "Trap Door", A.trapDoorRadius + 0.08, 1, center - Vector3.yAxis * 0.49, C.panel)
-local stage = { arena = arena, duel = duel, solo = solo, spawn = spawnPoint }
-function stage.setHour(index: number)
-	local accent = if index > T.Match.rounds then C.midnightAura else C.clock[index]
-	for _, p in arena:GetChildren() do
-		if p:IsA("BasePart") then
-			if p.Name == "Rim" or p.Name == "Beacon" then
-				p.Color = accent
-			elseif p.Name == "Deck" then
-				p.Color = C.slate:Lerp(C.sky[index].Color, 0.18)
-			end
-		end
+local builders: { [string]: { build: (Types.StageKit, (number) -> CFrame) -> Types.StageApi } } = {
+	Arena = require(script.Parent.ArenaStage),
+	Obby = require(script.Parent.ObbyStage),
+	Royale = require(script.Parent.RoyaleStage),
+}
+local built: { [string]: Types.StageApi } = {}
+local active: Types.StageApi? = nil
+
+local stage = { duel = duel, solo = solo, spawn = spawnPoint }
+-- Builds the stage on first use this match, swaps it into Workspace and resets it for a new round.
+function stage.use(id: string): Types.StageApi
+	local s = built[id]
+	if not s then
+		s = builders[id].build(kit, spawnPose)
+		built[id] = s
 	end
+	if active and active ~= s then
+		active.model.Parent = nil
+	end
+	s.reset()
+	s.model.Parent = workspace
+	active = s
+	return s
 end
-function stage.trap(elapsed: number): string
-	local phase = elapsed % A.trapDoorCycleSeconds
-	local left = A.trapDoorCycleSeconds - phase
-	local open = left <= A.trapDoorOpenSeconds
-	local warning = not open and left <= A.trapDoorOpenSeconds + A.trapDoorTelegraphSeconds
-	door.CanCollide = not open
-	door.Transparency = if open then 1 else 0
-	door.Color = if warning then (if math.floor(elapsed * 6) % 2 == 0 then C.gold else C.coral) else C.panel
-	door.Material = if warning then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	return if open then "OPEN" elseif warning then "WARNING" else "CLOSED"
+function stage.teardown()
+	for _, s in built do
+		s.model:Destroy()
+	end
+	table.clear(built)
+	active = nil
 end
 return stage
