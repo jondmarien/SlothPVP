@@ -164,7 +164,7 @@ Francis’s tone: a serious, sinister world against cute, innocent fighters and 
 | --- | --- | --- |
 | Lobby (Dusk Plaza) | Exactly two portals: IGNORANCE (the default queue for the default mode, straight ahead of the arrival point) and HUBRIS (the harder gated mode: raised, grander, barred). Both are visual only. Stone lamp posts and a blood moon | Locked direction |
 | ARENA | Elegant banquet hall with no clock elements: dark wood deck, marble columns with candelabras, crimson drapes, a sunken hall with banquet tables, chandeliers. The trap door is an ornate dinner plate with the same 36-stud radius, collision and timing | Locked direction |
-| OBBY | One solid floor across the whole stage, black iron jungle gym, lava only around the outside | Locked direction |
+| OBBY | One solid floor across the whole stage, oxblood-brick jungle gym with gold caps, stone plinths and ember seams (trim is decor only; gameplay blocks keep their size), lava only around the outside | Locked direction |
 | Typography | Gothic display (Grenze Gotisch) for title cards; serif (Merriweather) everywhere else. Set as `FontFace` in Theme | Locked. Phone legibility of the serif is still to check |
 | Color ramp | 6 PM → 12 AM title-card colors split from per-hour sky gradients. Bright crimson is kept for the Midnight aura; mint is kept for protective states | Proposed, not locked |
 | Sky | One gradient skybox per hour, swapped by the client each round | See below |

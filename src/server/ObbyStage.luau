@@ -1,5 +1,5 @@
 --!strict
--- OBBY (Lust / Envy): one solid radius-60 floor with a black-iron jungle gym, an island in a lava sea.
+-- OBBY (Lust / Envy): one solid radius-60 floor with an oxblood-brick jungle gym, an island in a lava sea.
 -- Every gym piece is a real collidable part that blocks movement and line of sight; the layout is data
 -- in Tuning.Obby.pieces. The cliff and lava are set dressing: no collision, so ring-outs are unchanged.
 local shared = require(game.ReplicatedStorage.SlothModules).Config
@@ -74,7 +74,18 @@ function Obby.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Stage
 			wedge.Parent = obby
 			kit.dress(wedge, palette.floorMaterial)
 		else
-			kit.dress(kit.block(obby, piece.kind, piece.size, cf, palette.obstacle), palette.obstacleMaterial)
+			local s = piece.size
+			kit.dress(kit.block(obby, piece.kind, s, cf, palette.obstacle), palette.obstacleMaterial)
+			-- Trim is decor: the collidable block above keeps the exact gameplay size.
+			local function trim(name: string, grow: number, h: number, y: number, color: Color3, glow: boolean?)
+				local size = Vector3.new(s.X + grow, h, s.Z + grow)
+				return kit.decor(kit.block(obby, name, size, cf * CFrame.new(0, y, 0), color, glow))
+			end
+			kit.dress(trim("Cap", 0.2, 0.4, s.Y / 2 - 0.18, palette.cap), palette.capMaterial)
+			kit.dress(trim("Plinth", 0.5, 0.6, -s.Y / 2 + 0.3, palette.plinth), palette.plinthMaterial)
+			if s.Y >= 6 then
+				trim("Seam", 0.08, 0.18, -s.Y / 2 + 1.4, palette.seam, true).CastShadow = false
+			end
 		end
 	end
 	return {

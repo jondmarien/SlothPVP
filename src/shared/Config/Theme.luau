@@ -129,10 +129,17 @@ return table.freeze({
 		Obby = table.freeze({
 			floor = hex("5B5257"),
 			floorMaterial = M.Slate,
-			obstacle = hex("1E1B1A"),
-			obstacleMaterial = M.Metal,
+			-- Oxblood masonry: dark iron/Metal read as flat black against the dusk sky.
+			obstacle = hex("6A2E28"),
+			obstacleMaterial = M.Brick,
+			-- Decor on each gym piece: gold cap, stone plinth, ember seam (no collision).
+			cap = hex("C9A24A"),
+			capMaterial = M.Metal,
+			plinth = hex("4A3F3E"),
+			plinthMaterial = M.Basalt,
+			seam = hex("FF6A1F"),
 			ramp = hex("6E6469"),
-			cliff = hex("1C1718"),
+			cliff = hex("3A2D2B"),
 			lava = hex("D9400C"),
 			tint = rgb(255, 214, 196),
 		}),
