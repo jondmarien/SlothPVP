@@ -147,6 +147,7 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | [CLAUDE.md](CLAUDE.md) | Rules learned by the coding agent (keep Rojo at 7.8.0) |
 | [tools/sky.py](tools/sky.py) | Draws the per-hour skybox faces in [assets/sky](assets/sky) from the sky gradient in Theme |
 | [docs/m4a](docs/m4a) | In-game screenshots of the M4A art pass |
+| `docs/art-direction/asset-list-m4a.md` | M4B asset list: lobby, ARENA, and OBBY, checked against current Roblox specs |
 
 The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
 
@@ -189,6 +190,12 @@ The ramp is still proposed, so expect to repeat this.
 | ![Dusk Plaza at 6 PM with the IGNORANCE and HUBRIS portals](docs/m4a/lobby-6pm.jpg) | ![ARENA banquet hall at 6 PM](docs/m4a/arena-6pm.jpg) |
 | ![ARENA at 9 PM, Demon Time](docs/m4a/arena-9pm-demon-time.jpg) | ![OBBY at 6 PM: solid floor, lava around the outside](docs/m4a/obby-6pm.jpg) |
 
+### Art pipeline (M4B)
+
+Forge owns M4B, the art pipeline that follows the M4A pass. About 90% of the world stays Roblox parts and shared materials. Custom meshes are for a few hero pieces, cleaned in Blender 5.3 and exported as FBX or glTF, with later updates through Reimport. Default free sources are ambientCG, Poly Haven, and Studio's built-in generators.
+
+The first checked list is `docs/art-direction/asset-list-m4a.md`, covering the lobby, ARENA, and OBBY. The first hero mesh underway is the IGNORANCE portal frame, under `assets/hero/ignorance-portal/`. It stays out of Studio until Jon reviews it. Open items stay open: the rendering style, ROYALE, VFX, grandfather-clock art, and the provisional Style hats and shoes.
+
 ## Roadmap
 
 Francis designed the game. The [M1 brief](docs/m1-prompt.md) records the original playtest defaults. Phase 1 implements the Dec 17 M1 changes documented in PR #4. **Milestone 3 is next.**
@@ -198,6 +205,8 @@ Francis designed the game. The [M1 brief](docs/m1-prompt.md) records the origina
 | M1 | **Done.** One arena, Greed, six rounds, practice bot, six Styles and six Weapons, movement A/B toggle. |
 | M2 | **Done.** OBBY and ROYALE stages, Lust, Wrath and the Demon Time variants (Gluttony, Envy, Pride), loser-picks, the Sloth results screen, round-start grandfather-clock cutscenes and title cards, and match quality (forfeit and AFK). 1v1 only. |
 | M3 | **Next.** Matchmaking for 1v1, including the AFK queue lock-out. 2v2 is dropped. A possible later 3v3 would be nine rounds of staggered 1v1s, where each player plays each opposing player; after each round the losing team votes for the next game, and a 1/1/1 vote is redone. |
+| M4A | **In progress.** Art lock and visual pass. The locked lobby portals, ARENA banquet hall, OBBY floor and lava, typography, and per-hour sky are in game. Still open: ROYALE, VFX, clock art, rendering style, and Style hats and shoes. See [Art direction](#art-direction-m4a). |
+| M4B | **In progress.** Forge's art pipeline: turn the locked M4A direction into production-ready assets and a checked asset list, then hand finished assets to Brickbot to put in the game. The first asset list is drafted at `docs/art-direction/asset-list-m4a.md`. The first hero mesh, the IGNORANCE portal frame, is being modeled in Blender 5.3 and is not imported into Studio yet. |
 | M4 | Replayability, cosmetics and Quickplay/Ranked: persistent player data, the Sins currency, quests, cosmetics, Repentance, and a ranked queue alongside Quickplay. Every player starts with all Styles and Weapons unlocked. |
 | M5 | Competitive integrity and seasons. |
 | M6 | Live operations, Hubris mode and other extra modes, and optional Robux cosmetics or passes only with Jon's explicit approval. Jon decided the Hubris Robux subscription pass does not clash with “never sell queue or ranked access”; the Hubris debuff, pass price and Sins access duration are still open. See [ROADMAP.md](ROADMAP.md) and the [monetization research](monetization-research-2026-12-17.md). |
