@@ -142,6 +142,9 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | [src/server/Modes](src/server/Modes) | The six Sin games behind one [interface](src/server/Modes/ModeInterface.luau) |
 | [src/client](src/client) | Movement prediction, combat effects, loadout, pick and result screens, HUD, cutscenes and lighting |
 | [src/tests](src/tests) | Match rule and simulation checks mapped only by [tests.project.json](tests.project.json) |
+| [ROADMAP.md](ROADMAP.md) | Milestone status and decisions, including the Hubris pass and Jon’s monetization stance |
+| [monetization-research-2026-12-17.md](monetization-research-2026-12-17.md) | Roblox monetization research for M6. Notes only; nothing is implemented. |
+| [CLAUDE.md](CLAUDE.md) | Rules learned by the coding agent (keep Rojo at 7.8.0) |
 
 The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
 
@@ -162,7 +165,7 @@ Francis designed the game. The [M1 brief](docs/m1-prompt.md) records the origina
 | M3 | **Next.** Matchmaking for 1v1, including the AFK queue lock-out. 2v2 is dropped. A possible later 3v3 would be nine rounds of staggered 1v1s, where each player plays each opposing player; after each round the losing team votes for the next game, and a 1/1/1 vote is redone. |
 | M4 | Replayability, cosmetics and Quickplay/Ranked: persistent player data, the Sins currency, quests, cosmetics, Repentance, and a ranked queue alongside Quickplay. Every player starts with all Styles and Weapons unlocked. |
 | M5 | Competitive integrity and seasons. |
-| M6 | Live operations, Hubris mode and other extra modes, and optional Robux cosmetics or passes only with Jon's explicit approval. |
+| M6 | Live operations, Hubris mode and other extra modes, and optional Robux cosmetics or passes only with Jon's explicit approval. Jon decided the Hubris Robux subscription pass does not clash with “never sell queue or ranked access”; the Hubris debuff, pass price and Sins access duration are still open. See [ROADMAP.md](ROADMAP.md) and the [monetization research](monetization-research-2026-12-17.md). |
 
 ### M1 rules to update
 
