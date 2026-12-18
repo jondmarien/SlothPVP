@@ -59,6 +59,11 @@
         "$path": "src/server"
       }
     },
+    "ServerStorage": {
+      "HeroMeshes": {
+        "$path": "assets/models/HeroMeshes"
+      }
+    },
     "StarterPlayer": {
       "$properties": { "LuaCharacterController": "LuaCharacterController" },
       "StarterPlayerScripts": {

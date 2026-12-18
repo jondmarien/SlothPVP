@@ -7,6 +7,7 @@ local Shared = {
 	Styles = require(script.Config.Styles),
 	Weapons = require(script.Config.Weapons),
 	Modes = require(script.Config.Modes),
+	HeroMeshes = require(script.Config.HeroMeshes),
 }
 
 return Shared

@@ -12,6 +12,14 @@ local function model(name: string, parent: Instance?)
 	return m
 end
 local lobby = model("Dusk Plaza", workspace)
+local heroMeshes = game:GetService("ServerStorage"):WaitForChild("HeroMeshes")
+-- A copy of a hero mesh model (assets/models/HeroMeshes), its pivot placed at `cf`.
+local function hero(name: string, parent: Instance, cf: CFrame): Model
+	local m = (heroMeshes:WaitForChild(name) :: Model):Clone()
+	m:PivotTo(cf)
+	m.Parent = parent
+	return m
+end
 local function block(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, glow: boolean?): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -153,41 +161,33 @@ for side = -1, 1, 2 do
 		dress(block(lobby, "Pillar", Vector3.new(2, h, 2), CFrame.new(pos), L.pillar), L.stone)
 		local top = pos + Vector3.yAxis * (h / 2)
 		decor(dress(block(lobby, "Cap", Vector3.new(2.6, 0.5, 2.6), CFrame.new(top), L.trim), Enum.Material.Metal))
-		local at = CFrame.new(top + Vector3.yAxis * 0.95)
-		local lamp = decor(block(lobby, "Lamp", Vector3.new(0.5, 0.7, 0.5), at, L.lamp, true))
-		local glass = decor(dress(block(lobby, "Lantern", Vector3.new(1.1, 1.3, 1.1), at, L.lamp), Enum.Material.Glass))
-		glass.Transparency = 0.6
+		-- The ARENA candle mesh stands on the cap; its glow takes the flame's colour.
+		local candle = hero("ArenaCandle", lobby, CFrame.new(top + Vector3.yAxis * 0.25))
+		local flame = candle:FindFirstChild("ArenaCandle_Flame") :: BasePart
 		local light = Instance.new("PointLight")
-		light.Color = L.lamp
+		light.Color = flame.Color
 		light.Range = 14
 		light.Brightness = 1.4
-		light.Parent = lamp
+		light.Parent = flame
 	end
 end
 
 local field = Enum.Material.ForceField
--- A stone arch facing `target`, with a vortex and a carved sign. Visual only: no queue logic.
+-- A stone arch mesh (`frame`, from HeroMeshes) at `at`, with a vortex and a carved sign. Visual only: no
+-- queue logic. The frame mesh collides with Default fidelity, so its opening stays walkable.
 local function portal(
 	name: string,
+	frame: string,
 	at: CFrame,
 	width: number,
 	height: number,
 	depth: number,
 	arch: Color3,
-	material: Enum.Material,
 	vortex: Color3
 ): Model
 	local m = model(name, lobby)
-	for side = -1, 1, 2 do
-		local x = side * (width + depth) / 2
-		dress(block(m, "Pillar", Vector3.new(depth, height, depth), at * CFrame.new(x, height / 2, 0), arch), material)
-		dress(
-			block(m, "Plinth", Vector3.new(depth + 1.2, 1.2, depth + 1.2), at * CFrame.new(x, 0.6, 0), arch),
-			material
-		)
-	end
-	local lintel = Vector3.new(width + 2 * depth + 2, depth + 1, depth + 0.6)
-	dress(block(m, "Lintel", lintel, at * CFrame.new(0, height + lintel.Y / 2, 0), arch), material)
+	local _, frameSize = hero(frame, m, at):GetBoundingBox()
+	local lintel = Vector3.new(width + 2 * depth + 2, depth + 1, frameSize.Z)
 	-- Dark backing plus a ForceField veil: the material shimmers on its own, so the portal reads as alive
 	-- without VFX (VFX direction is still open) and without blowing out to white like Neon.
 	decor(
@@ -226,12 +226,12 @@ local toPlaza = Vector3.new(0, 0, 10)
 -- IGNORANCE: the default queue for the default mode, straight ahead of the arrival point.
 portal(
 	"IGNORANCE",
+	"IgnorancePortalFrame",
 	CFrame.lookAt(Vector3.new(0, 0, -29), toPlaza),
 	11,
 	16,
 	3,
 	L.ignorance.arch,
-	L.ignorance.material,
 	L.ignorance.vortex
 )
 -- HUBRIS: the harder, gated mode. Grander, raised on steps and barred by an iron gate.
@@ -243,7 +243,7 @@ do
 	dress(block(lobby, "Step", Vector3.new(19, 1, 9), at * CFrame.new(0, 2, 2), H.step), L.stone)
 	local base = at * CFrame.new(0, 2.5, 2.5)
 	local width, height, depth = 13, 20, 4
-	local gate = portal("HUBRIS", base, width, height, depth, H.arch, H.material, H.vortex)
+	local gate = portal("HUBRIS", "HUBRISPortalFrame", base, width, height, depth, H.arch, H.vortex)
 	for side = -1, 1, 2 do
 		local x = side * (width + depth) / 2
 		decor(
@@ -313,6 +313,7 @@ local kit: Types.StageKit = {
 	block = block,
 	disk = disk,
 	plank = plank,
+	hero = hero,
 	pose = pose,
 	dress = dress,
 	decor = decor,
