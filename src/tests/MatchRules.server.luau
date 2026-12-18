@@ -41,36 +41,26 @@ for _ = 1, 200 do
 end
 assert(seen.Greed and seen.Lust and seen.Wrath, "round 1 covers all three base games")
 
--- Loser picks: unplayed games only, minus the picker's own most recent pick.
-same(Rules.legalPicks(2, { Greed = true }, nil), { "Lust", "Wrath" }, "unplayed after Greed")
-same(Rules.legalPicks(3, { Greed = true, Lust = true }, "Lust"), { "Wrath" }, "last base game")
--- Round 4: every Demon variant is unplayed; the picker's last pick (Wrath) is off their menu.
-same(Rules.legalPicks(4, { Greed = true, Lust = true, Wrath = true }, "Wrath"), { "Greed", "Lust" }, "own pick")
--- Per player, not global: the other player picked Wrath, this one picked Lust.
-same(Rules.legalPicks(4, { Greed = true, Lust = true, Wrath = true }, "Lust"), { "Greed", "Wrath" }, "per player")
--- An exclusion that would leave nothing falls back to the unplayed set (forced pick).
-local late = { Greed = true, Lust = true, Wrath = true, Gluttony = true, Envy = true }
-same(Rules.legalPicks(6, late, "Wrath"), { "Wrath" }, "forced last game")
-assert(Rules.isLegal(4, { Greed = true, Lust = true, Wrath = true }, "Wrath", "Greed"), "unplayed game is legal")
-assert(not Rules.isLegal(4, { Greed = true, Lust = true, Wrath = true }, "Wrath", "Wrath"), "repeat rejected")
-assert(not Rules.isLegal(2, { Greed = true }, nil, "Greed"), "played game rejected")
-assert(not Rules.isLegal(2, {}, nil, "Gluttony"), "a Demon id is not a pick")
-assert(not Rules.isLegal(2, {}, nil, 5), "non-string rejected")
-assert(not Rules.isLegal(2, {}, nil, "Sloth"), "unknown id rejected")
--- A full match plays each of the six games exactly once.
-local played: { [string]: boolean } = {}
+-- Loser picks (Francis, Dec 17): games may repeat; a player can't repeat their own most recent pick.
+same(Rules.legalPicks(nil), { "Greed", "Lust", "Wrath" }, "first pick is open")
+same(Rules.legalPicks("Greed"), { "Lust", "Wrath" }, "own last pick is off the menu")
+-- Per player, not global: A picked Greed, so B (last pick Lust) may pick Greed next round.
+same(Rules.legalPicks("Lust"), { "Greed", "Wrath" }, "the other player's pick stays open")
+assert(Rules.isLegal("Lust", "Greed"), "a game already played is legal again")
+assert(not Rules.isLegal("Wrath", "Wrath"), "repeating your own last pick is rejected")
+assert(Rules.resolve("Wrath", 5) == "Pride", "a Wrath pick plays Pride in Demon Time")
+assert(not Rules.isLegal(nil, "Gluttony"), "a Demon id is not a pick")
+assert(not Rules.isLegal(nil, 5), "non-string rejected")
+assert(not Rules.isLegal(nil, "Sloth"), "unknown id rejected")
+-- A full match: every pick is legal for its picker, and nobody ever repeats their own last pick.
 local last: { [number]: any } = {}
-for round = 1, T.Match.rounds do
-	local picker = round % 2 + 1
-	local options = if round == 1 then Rules.unplayed(1, played) else Rules.legalPicks(round, played, last[picker])
+for _ = 2, T.Match.rounds do
+	local picker = rng:NextInteger(1, 2)
+	local options = Rules.legalPicks(last[picker])
+	assert(#options == 2 or (#options == 3 and last[picker] == nil), "two or three options")
 	local base = Rules.randomPick(options, rng)
+	assert(base ~= last[picker], "own pick repeated")
 	last[picker] = base
-	local id = Rules.resolve(base, round)
-	assert(not played[id], "game repeated: " .. id)
-	played[id] = true
-end
-for id in games do
-	assert(played[id], id .. " never played")
 end
 
 -- Forfeit: locked at 0-2 consecutive losses, unlocked at 3, relocked by a win.
@@ -102,6 +92,10 @@ assert(result.winner == 1 and not result.sloth, "round wins decide first")
 result = Rules.matchResult(3, 3, more, less)
 assert(result.winner == 2 and result.sloth and result.verdict ~= nil, "a tie goes to Sloth")
 assert(Rules.matchResult(3, 3, less, less).winner == 0, "unsplittable Sloth is a draw")
+-- Raw distances decide, even when both round to the same stud on the result screen.
+local near = { DistanceTravelled = 900.1, WeaponSwings = 2, RollsUsed = 1 }
+local far = { DistanceTravelled = 900.4, WeaponSwings = 3, RollsUsed = 1 }
+assert(Rules.matchResult(3, 3, near, far).winner == 1, "900.1 beats 900.4 before rounding")
 
 -- Clock and title cards: midnight only for Sloth.
 local index, clock = Rules.clock(1, false)

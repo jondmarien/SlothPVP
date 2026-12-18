@@ -87,7 +87,9 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 				end
 			end
 			for _, f in context.fighters do
-				if Types.active(Types.root(f), now) then
+				-- The respawn freeze still counts as survived, so a fall costs exactly ringOutPenalty (Jon).
+				local r = Types.root(f)
+				if r and r:GetAttribute("Playing") == true then
 					alive[f] += dt
 				end
 				scores[f] = Rules.wrathScore(alive[f], ringOuts[f])
@@ -104,6 +106,8 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 		OnHit = function() end,
 		OnRingOut = function(_, f)
 			ringOuts[f] = (ringOuts[f] or 0) + 1
+			-- Score the penalty now, so a fall on the round's last step still counts.
+			scores[f] = Rules.wrathScore(alive[f] or 0, ringOuts[f])
 		end,
 		GetScores = function()
 			return scores

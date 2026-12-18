@@ -8,7 +8,6 @@ local M = Tuning.Match
 export type BaseId = Modes.BaseId
 export type GameId = Modes.GameId
 export type Outcome = "Win" | "Loss" | "Draw"
-export type Played = { [string]: boolean }
 export type MatchResult = { winner: number, sloth: boolean, verdict: Sloth.Verdict? }
 
 local Rules = {}
@@ -23,35 +22,24 @@ function Rules.resolve(base: BaseId, round: number): GameId
 	return if Rules.isDemonTime(round) then def.variant else def.base
 end
 
--- Base games whose game for this round has not been played yet this match, in config order.
-function Rules.unplayed(round: number, played: Played): { BaseId }
+-- What the round's loser may pick (Francis, Dec 17): any game may be played again; a player only can't
+-- pick the same game as their own most recent pick (per player, not global). A pick is a base game, so
+-- picking Wrath and later Pride counts as the same choice. Always leaves at least two options.
+function Rules.legalPicks(lastPick: BaseId?): { BaseId }
 	local out = {}
 	for _, base in Modes.bases do
-		if not played[Rules.resolve(base, round)] then
+		if base ~= lastPick then
 			table.insert(out, base)
 		end
 	end
 	return out
 end
 
--- What the round's loser may pick: unplayed games except their own most recent pick (per player).
--- If the exclusion would leave nothing, the unplayed set stands, so a pick is always possible.
-function Rules.legalPicks(round: number, played: Played, lastPick: BaseId?): { BaseId }
-	local pool = Rules.unplayed(round, played)
-	local out = {}
-	for _, base in pool do
-		if base ~= lastPick then
-			table.insert(out, base)
-		end
-	end
-	return if #out > 0 then out else pool
-end
-
-function Rules.isLegal(round: number, played: Played, lastPick: BaseId?, choice: unknown): boolean
+function Rules.isLegal(lastPick: BaseId?, choice: unknown): boolean
 	if typeof(choice) ~= "string" then
 		return false
 	end
-	return table.find(Rules.legalPicks(round, played, lastPick), choice :: any) ~= nil
+	return table.find(Rules.legalPicks(lastPick), choice :: any) ~= nil
 end
 
 function Rules.randomPick(options: { BaseId }, rng: Random): BaseId
@@ -60,7 +48,7 @@ end
 
 -- Round 1 is random over the base games (rounds 1-3 are never Demon Time).
 function Rules.firstGame(rng: Random): BaseId
-	return Rules.randomPick(Rules.unplayed(1, {}), rng)
+	return Rules.randomPick(Rules.legalPicks(nil), rng)
 end
 
 -- Consecutive-loss streak. A win relocks forfeit; a drawn round leaves the streak as it is.

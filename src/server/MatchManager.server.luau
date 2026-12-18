@@ -40,7 +40,6 @@ local phase, trap, result = "Lobby", "CLOSED", ""
 local sloth = false
 local stage: Types.StageApi? = nil
 local current: GameDefinition? = nil
-local played: { [string]: boolean } = {}
 local lastPick: { [Fighter]: BaseId } = {}
 local streak: { [Fighter]: number } = {}
 local idle: { [Fighter]: number } = {}
@@ -178,10 +177,10 @@ local function finish()
 	Stage.teardown()
 	table.clear(pair)
 	table.clear(padTime)
-	table.clear(played)
 	table.clear(lastPick)
 	table.clear(streak)
 	table.clear(idle)
+	table.clear(moved)
 	table.clear(rivalTags)
 	phase, round, matchStart = "Lobby", 0, 0
 	stage, current, loser, summary, sloth = nil, nil, nil, nil, false
@@ -213,7 +212,6 @@ local function prepare(base: BaseId)
 	round += 1
 	local g = S.Modes.games[Rules.resolve(base, round)]
 	current = g
-	played[g.id] = true
 	local s = Stage.use(g.stage)
 	stage = s
 	s.setHour(round)
@@ -265,13 +263,12 @@ local function beginRound()
 	mode = m
 	sendState()
 end
--- Loser picks; a drawn round or a bot loser gets a server pick. A single legal option is taken at once.
+-- Loser picks; a drawn round or a bot loser gets a server pick. Games may repeat; a player only can't
+-- repeat their own most recent pick.
 local function openPick()
 	local picker = loser
-	local legal = if picker
-		then Rules.legalPicks(round + 1, played, lastPick[picker])
-		else Rules.unplayed(round + 1, played)
-	if picker and picker.player and #legal > 1 then
+	local legal = Rules.legalPicks(if picker then lastPick[picker] else nil)
+	if picker and picker.player then
 		options = legal
 		Picks.open(picker.player, legal)
 		phase = "Pick"
@@ -323,7 +320,8 @@ local function endRound()
 	end
 	if round == M.rounds then
 		local a, b = pair[1], pair[2]
-		local final = Rules.matchResult(a.wins, b.wins, effort(a), effort(b))
+		-- Compare the raw stats; effort() rounds them for the result screen only.
+		local final = Rules.matchResult(a.wins, b.wins, a, b)
 		conclude({ reason = if final.sloth then "Sloth" else "Rounds", winner = final.winner, verdict = final.verdict })
 		return
 	end
@@ -418,7 +416,15 @@ local function update(now: number)
 	end
 	if now >= deadline then
 		if phase == "Round" then
-			endRound()
+			-- Credit the last slice of the round (Satisfied time, survival, a last-step ring-out) before
+			-- deciding it. A final-stretch Lust tag in that tick resets the clock and the round goes on.
+			local m = mode
+			if m then
+				m:Tick(time())
+			end
+			if workspace:GetServerTimeNow() >= deadline then
+				endRound()
+			end
 		elseif phase == "Result" then
 			finish()
 		elseif phase == "Break" then

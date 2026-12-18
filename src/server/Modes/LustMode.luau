@@ -17,6 +17,11 @@ function Lust.new(id: string?, auras: boolean?): Types.Mode
 	local satisfied: { [Types.Fighter]: number } = {}
 	local scores: { [Types.Fighter]: number } = {}
 	local lastChange, lastTick = 0, 0
+	-- Contact must be direct: a wall or pillar between the fighters blocks the tag.
+	local walls = RaycastParams.new()
+	local function reachable(a: BasePart, b: BasePart): boolean
+		return workspace:Raycast(a.Position, b.Position - a.Position, walls) == nil
+	end
 	local function other(f: Types.Fighter): Types.Fighter
 		return if context.fighters[1] == f then context.fighters[2] else context.fighters[1]
 	end
@@ -43,6 +48,7 @@ function Lust.new(id: string?, auras: boolean?): Types.Mode
 		id = id or "Lust",
 		Init = function(_, ctx)
 			context = ctx
+			walls.IncludeInstances = { ctx.stage.model }
 			local first = ctx.fighters[rng:NextInteger(1, #ctx.fighters)]
 			for _, f in ctx.fighters do
 				satisfied[f], scores[f] = 0, 0
@@ -72,6 +78,7 @@ function Lust.new(id: string?, auras: boolean?): Types.Mode
 					and Types.active(b, now)
 					and not Types.protected(b, now)
 					and (a.Position - b.Position).Magnitude <= L.tagRadius
+					and reachable(a, b)
 				then
 					swap(lover)
 					-- Blow the tagged player to the edge, away from the tagger.

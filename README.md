@@ -13,7 +13,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular
 1. Open **Loadout** in Dusk Plaza. Pick one movement style and one weapon for your own avatar. You start with Caveman and Stop Sign.
 2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
 3. Round one is a random game. A short grandfather-clock cutscene and title card open every round; the 60-second timer starts after it.
-4. The loser of each round picks the next game from those not yet played, and can’t repeat their own last pick. A drawn round or a bot loser gets a server pick. Rounds four to six are **Demon Time** and play each game’s Demon variant.
+4. The loser of each round picks the next game. Games can be played more than once; a player just can’t pick the same game as their own last pick, so after Player A picks Greed, Player B can pick Greed next. A drawn round or a bot loser gets a server pick. Rounds four to six are **Demon Time** and play each picked game’s Demon variant.
 5. The player with more round wins takes the match. A match drawn after six rounds goes to **Sloth**: least distance, fewest swings and fewest rolls, best two of three. Only Sloth brings the midnight cutscene.
 6. Lose three rounds in a row and **Forfeit** unlocks between rounds; winning a round locks it again. Two rounds in a row without any movement input ends the match: no result in rounds one and two, an AFK loss after that.
 
@@ -122,7 +122,7 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | Check | Result |
 | --- | --- |
 | Rojo, Selene, StyLua and Git | Game and test builds passed. No lint, formatting or whitespace issues. |
-| Match rules | Passed: pairings, Demon Time, random round one, loser-picks (per-player last pick, forced last game), forfeit lock and unlock, AFK outcomes, Sloth, clock and title cards, Lust timers, fat stages, Wrath and Pride scoring, ROYALE cadence. |
+| Match rules | Passed: pairings, Demon Time, random round one, loser-picks (games repeat; no player repeats their own last pick), forfeit lock and unlock, AFK outcomes, Sloth, clock and title cards, Lust timers, fat stages, Wrath and Pride scoring, ROYALE cadence. |
 | Simulation checks | Passed for all six styles and six weapons, plus the M2 modifiers: fat speed and hitbox, Oil, Pride cap, Enraged regen, Spiteful cooldown, Shocked and Glue. |
 | Solo practice | Six rounds covered all six games and all three stages, with one pick screen and Demon Time; 417.4 s from start to result. Stages, bot, apples, bolts and effects were removed afterwards. |
 | Devices | Pick and result screens checked on a simulated iPhone 17 Pro in landscape (buttons 44 px) and Xbox (gamepad selection). |
@@ -184,7 +184,7 @@ These are named values in [Tuning](src/shared/Config/Tuning.luau), most marked `
 | --- | --- |
 | Cymbals wave angle | 90° full cone |
 | Pride “cannot sprint” | Leader capped at 70% speed; rolling still allowed |
-| Wrath positive score | +1 per second survived |
+| Wrath positive score | +1 per second survived; the 1 s respawn freeze still counts, so a fall costs exactly 1 point |
 | ROYALE crumble cadence | 6 rings; the first crumbles at 12 s, then one every 9 s, each after a 2 s flash |
 | Cutscene | 1.5 s, outside the 60 s timer; rounds 2, 3, 5 and 6 show “ROUND n” |
 | Forfeit timing | Offered between rounds only |
