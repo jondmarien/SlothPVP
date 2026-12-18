@@ -70,10 +70,16 @@ function Fighters.new(c: Model, p: Player?, style: string, weapon: string): Figh
 			local abilities = require("@rbx/AvatarAbilities")
 			-- Only the style and stamina should scale BaseMoveSpeed. In particular,
 			-- the default Shift ability must not stack with auto-sprint.
-			for _, name in { "Running", "Sprinting", "Crouching" } do
-				local config = abilities.getAbilityConfigurationForCharacter(c, name)
-				if config then
-					config:SetAttribute("SpeedMultiplier", 1)
+			local running = abilities.getAbilityConfigurationForCharacter(c, "Running")
+			if running then
+				running:SetAttribute("SpeedMultiplier", 1)
+			end
+			-- removeAbilityForCharacter is exported but not documented; the documented fallback is
+			-- unchecking these abilities in Avatar Settings. A failure only leaves the default hints.
+			for _, name in S.Tuning.Movement.unusedAbilities do
+				local ok, err = pcall(abilities.removeAbilityForCharacter, c, name)
+				if not ok then
+					warn("Could not remove CCL ability", name, err)
 				end
 			end
 		end)

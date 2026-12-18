@@ -42,7 +42,7 @@ Falling off any stage, through the trap or onto a crumbled ROYALE ring sends you
 | Attack | Left click | X | Attack |
 | Pick the next game, Forfeit | Click | D-pad to select, A to confirm | Tap |
 
-With Classic Movement, the Character Controller Library shows its own ability hints over the stamina bar, and its gamepad Crouch (B) and Grab (X) share buttons with Roll and Attack. Both still need a decision.
+The server removes the Character Controller Library abilities SlothPVP doesn’t use (`Movement.unusedAbilities`: Sprint, Crouch and the grab-and-hold set). Their default bindings collided with Roll and Attack, and their hints covered the stamina bar; only Jump remains. The removal call is exported but undocumented, so also untick those abilities in **Avatar Settings → Movement** as the documented backstop.
 
 Moving automatically sprints and drains stamina. Shift has no sprint function. At zero stamina, you move at **70% speed**. Stand still for **0.5 seconds** to start refilling. Every style then refills an empty bar in **1.0 second**. Moving or rolling restarts the delay.
 

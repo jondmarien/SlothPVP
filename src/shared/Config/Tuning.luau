@@ -32,6 +32,21 @@ local Tuning = {
 		-- it, but the Character Controller Library does; at 60 Hz this turns 600 degrees per frame, so
 		-- facing lands in a single step.
 		snapTurnSpeedDegrees = 36000,
+		-- Character Controller Library abilities SlothPVP does not use. Their default bindings collide with
+		-- Roll and Attack (gamepad B Crouch / X Grab, keyboard Q Drop / LMB Trigger) and their hints cover
+		-- the stamina bar, so they are removed from every character. Sprint is automatic.
+		unusedAbilities = table.freeze({
+			"Sprinting",
+			"Crouching",
+			"Grab",
+			"TriggerHeld",
+			"Throw",
+			"OrientHeld",
+			"PositionHeld",
+			"Manipulate",
+			"PlanGrab",
+			"Hold",
+		}),
 	},
 
 	Stamina = {
