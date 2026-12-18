@@ -4,6 +4,16 @@ local Lighting = game:GetService("Lighting")
 local S = require(game.ReplicatedStorage.SlothModules).Config
 local C, M = S.Theme, S.Tuning.Match
 local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
+-- The default blue skybox turns the warm ramp olive, so each hour gets its own gradient skybox.
+local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+sky.Parent = Lighting
+local function setSkybox(index: number)
+	local f = C.skybox.hours[index]
+	sky.SkyboxBk, sky.SkyboxFt, sky.SkyboxLf, sky.SkyboxRt = f.side, f.side, f.side, f.side
+	sky.SkyboxUp = f.up
+	sky.SkyboxDn = C.skybox.down
+end
+setSkybox(1)
 local output = Instance.new("AudioDeviceOutput")
 output.Parent = script
 local player = Instance.new("AudioPlayer")
@@ -41,7 +51,7 @@ local function roundPresentation(
 	end
 	last = index
 	lastStage = stage
-	heading.TextColor3 = C.clock[index]
+	heading.TextColor3 = C.titleCards[index]
 	heading.BackgroundColor3 = C.cream
 	heading.BackgroundTransparency = if index > M.firstDemonTimeRound then 0 else 1
 	heading.TextStrokeColor3 = if midnight then C.midnightAura else C.ink
@@ -56,6 +66,7 @@ local function roundPresentation(
 	end
 	Tween:Create(Lighting, duration, { ClockTime = clock, Ambient = ambient }):Play()
 	Tween:Create(atmosphere, duration, C.sky[index]):Play()
+	setSkybox(index)
 	if index == M.firstDemonTimeRound then
 		ping(0.52)
 		local cam = workspace.CurrentCamera
@@ -139,7 +150,7 @@ local function cutscene(screen: ScreenGui, index: number, title: string)
 	card.Position = UDim2.fromOffset(170, 110)
 	card.Size = UDim2.fromOffset(250, 80)
 	card.BackgroundTransparency = 1
-	card.Font = Enum.Font.GothamBlack
+	card.FontFace = C.fonts.display
 	card.TextScaled = true
 	card.Text = title
 	card.TextColor3 = C.titleCards[index]

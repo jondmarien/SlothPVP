@@ -6,7 +6,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular
 
 **Milestone 2 is playable in Studio.** All six games, three stages, loser-picks, Demon Time variants, grandfather-clock cutscenes, the Sloth result screen, forfeit and AFK handling. A full solo match against the practice bot took 417 seconds. The duel still needs a two-client playtest.
 
-[Play in Studio](#play-in-studio) · [Controls](#controls) · [Loadouts](#loadouts) · [Verification](#verification) · [Roadmap](#roadmap)
+[Play in Studio](#play-in-studio) · [Controls](#controls) · [Loadouts](#loadouts) · [Verification](#verification) · [Art direction](#art-direction-m4a) · [Roadmap](#roadmap)
 
 ## How to play
 
@@ -145,6 +145,8 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | [ROADMAP.md](ROADMAP.md) | Milestone status and decisions, including the Hubris pass and Jon’s monetization stance |
 | [monetization-research-2026-12-17.md](monetization-research-2026-12-17.md) | Roblox monetization research for M6. Notes only; nothing is implemented. |
 | [CLAUDE.md](CLAUDE.md) | Rules learned by the coding agent (keep Rojo at 7.8.0) |
+| [tools/sky.py](tools/sky.py) | Draws the per-hour skybox faces in [assets/sky](assets/sky) from the sky gradient in Theme |
+| [docs/m4a](docs/m4a) | In-game screenshots of the M4A art pass |
 
 The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
 
@@ -153,6 +155,39 @@ The server checks distance, facing and respawn protection before confirming hits
 Mode effects (fat stage, auras, roles, debuffs) are attributes on the character Model, not the root part: under Server Authority an instance’s attributes are capped at 1024 bytes, and the root already carries the simulation state and the Character Controller Library’s own attributes.
 
 Edit strict Luau on disk under `src/`. Weld props to the player’s avatar, keep match state on the server and clean up round-specific resources. See [AGENTS.md](AGENTS.md) for the project rules.
+
+## Art direction (M4A)
+
+Francis’s tone: a serious, sinister world against cute, innocent fighters and weapons, “literal hell with nothing but a stapler.” Every visual value lives in [Theme.luau](src/shared/Config/Theme.luau), so art can be swapped without touching gameplay.
+
+| Area | In game now | Status |
+| --- | --- | --- |
+| Lobby (Dusk Plaza) | Exactly two portals: IGNORANCE (the default queue for the default mode, straight ahead of the arrival point) and HUBRIS (the harder gated mode: raised, grander, barred). Both are visual only. Stone lamp posts and a blood moon | Locked direction |
+| ARENA | Elegant banquet hall with no clock elements: dark wood deck, marble columns with candelabras, crimson drapes, a sunken hall with banquet tables, chandeliers. The trap door is an ornate dinner plate with the same 36-stud radius, collision and timing | Locked direction |
+| OBBY | One solid floor across the whole stage, black iron jungle gym, lava only around the outside | Locked direction |
+| Typography | Gothic display (Grenze Gotisch) for title cards; serif (Merriweather) everywhere else. Set as `FontFace` in Theme | Locked. Phone legibility of the serif is still to check |
+| Color ramp | 6 PM → 12 AM title-card colors split from per-hour sky gradients. Bright crimson is kept for the Midnight aura; mint is kept for protective states | Proposed, not locked |
+| Sky | One gradient skybox per hour, swapped by the client each round | See below |
+| ROYALE, VFX and animation, grandfather-clock art, rendering style, Style hats and shoes | Unchanged | Open |
+
+Set dressing never affects play: decorative parts have collision, queries and touches turned off, and reskinned collidable parts keep their original physical properties.
+
+### Sky
+
+Roblox’s default blue skybox mixed with the warm ramp reads olive green, so each hour has its own skybox. [tools/sky.py](tools/sky.py) draws the faces from the `skyGradient` values in Theme (one side face, one top face per hour, one shared bottom face), and `Theme.skybox` stores the uploaded image ids. Atmosphere haze stays low because the skybox carries the gradient.
+
+**The sky does not follow Theme edits by itself.** The game stores only the uploaded images’ asset ids, so changing a `skyGradient` color leaves the sky at the old color while the rest of the lighting changes. After any sky color change:
+
+1. Run `python -I tools/sky.py` to redraw the 15 faces in `assets/sky/`.
+2. Upload the 15 new images to Roblox.
+3. Paste the new ids into `skybox` in Theme.luau.
+
+The ramp is still proposed, so expect to repeat this.
+
+| | |
+| --- | --- |
+| ![Dusk Plaza at 6 PM with the IGNORANCE and HUBRIS portals](docs/m4a/lobby-6pm.jpg) | ![ARENA banquet hall at 6 PM](docs/m4a/arena-6pm.jpg) |
+| ![ARENA at 9 PM, Demon Time](docs/m4a/arena-9pm-demon-time.jpg) | ![OBBY at 6 PM: solid floor, lava around the outside](docs/m4a/obby-6pm.jpg) |
 
 ## Roadmap
 

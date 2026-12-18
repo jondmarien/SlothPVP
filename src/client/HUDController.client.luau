@@ -56,7 +56,7 @@ local function label(
 	local l = Instance.new("TextLabel")
 	layout(l, "Label", parent, x, y, w, h, nil)
 	l.Text = title
-	l.Font = Enum.Font.GothamBold
+	l.FontFace = C.fonts.serifBold
 	l.TextSize = size
 	l.TextColor3 = color
 	l.TextTruncate = Enum.TextTruncate.AtEnd
@@ -75,7 +75,7 @@ local function button(
 	local b = Instance.new("TextButton")
 	layout(b, name, parent, x, y, w, h, color)
 	b.Text = title
-	b.Font = Enum.Font.GothamBold
+	b.FontFace = C.fonts.serifBold
 	b.TextSize = 16
 	b.TextColor3 = C.ink
 	return b
@@ -560,7 +560,7 @@ R.SyncStats.OnClientEvent:Connect(
 			then "Match in progress"
 			elseif progress == 1 then "Waiting for opponent"
 			elseif progress > 0 then string.format("Joining   %d%%", math.floor(progress * 100))
-			else "Mint • Duel      Gold • Practice bot"
+			else "Pale • Duel      Gold • Practice bot"
 	end
 )
 Run.PreRender:Connect(function()

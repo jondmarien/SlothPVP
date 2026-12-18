@@ -43,6 +43,18 @@ local function disk(
 	p.Shape = Enum.PartType.Cylinder
 	return p
 end
+-- Keeps the physics of the material the part was built with, so a reskin never changes movement feel.
+local function dress(part: BasePart, material: Enum.Material): BasePart
+	part.CustomPhysicalProperties = part.CustomPhysicalProperties or PhysicalProperties.new(part.Material)
+	part.Material = material
+	return part
+end
+local function decor(part: BasePart): BasePart
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	return part
+end
 -- One tangential plank of a ring segment. Planks overlap at the outer end, so a full set of
 -- A.segments planks makes a closed annulus between `inner` and `outer`.
 local theta = 2 * math.pi / A.segments
@@ -86,15 +98,36 @@ local function label(part: Part, title: string, color: Color3, height: number)
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.Text = title
-	t.Font = Enum.Font.GothamBold
+	t.FontFace = C.fonts.serifBold
 	t.TextSize = 18
 	t.TextColor3 = color
 	t.BackgroundColor3 = C.ink
 	t.Parent = b
 	Instance.new("UICorner").Parent = t
 end
-disk(lobby, "Plaza", 39, 3, Vector3.new(0, -1.5, 0), C.panel)
-disk(lobby, "Trim", 39.2, 0.4, Vector3.new(0, -0.6, 0), C.gold, true)
+-- Carved sign text on the part's Front face.
+local function sign(part: BasePart, title: string, color: Color3)
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Front
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = 40
+	g.LightInfluence = 0.2
+	g.Parent = part
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = title
+	t.FontFace = C.fonts.serifBold
+	t.TextScaled = true
+	t.TextColor3 = color
+	t.Parent = g
+end
+local L = C.lobby
+dress(disk(lobby, "Plaza", 39, 3, Vector3.new(0, -1.5, 0), L.plaza), L.plazaMaterial)
+dress(disk(lobby, "Trim", 39.2, 0.4, Vector3.new(0, -0.6, 0), L.trim), Enum.Material.Metal)
+decor(disk(lobby, "Inlay", 24, 0.04, Vector3.new(0, 0.02, 0), L.trim))
+decor(dress(disk(lobby, "Inlay", 23.4, 0.06, Vector3.new(0, 0.03, 0), L.plaza), L.plazaMaterial))
+decor(dress(block(lobby, "Path", Vector3.new(8, 0.08, 42), CFrame.new(0, 0.04, -9), L.path), L.stone))
 local spawnPoint = Instance.new("SpawnLocation")
 spawnPoint.Name = "Arrival"
 spawnPoint.Size = Vector3.new(7, 1, 7)
@@ -110,14 +143,165 @@ local function pad(name: string, x: number, color: Color3)
 	label(p, name, color, 5)
 	return p
 end
-local duel = pad("1v1 Duel Pad", -11, C.mint)
-local solo = pad("1v1 vs. Bot Pad", 11, C.gold)
+-- Both pads queue the default mode, so they sit on the path into the IGNORANCE portal.
+local duel = pad("1v1 Duel Pad", -11, L.ignorance.vortex)
+local solo = pad("1v1 vs. Bot Pad", 11, L.trim)
 for side = -1, 1, 2 do
 	for j = 1, 5 do
 		local pos = Vector3.new(side * (24 + j), 0, j * 7 - 22)
-		block(lobby, "Pillar", Vector3.new(2, 4 + j, 2), CFrame.new(pos), C.slate)
-		disk(lobby, "Lamp", 1.5, 0.36, pos + Vector3.yAxis * (2 + j / 2), C.lilac, true)
+		local h = 4 + j
+		dress(block(lobby, "Pillar", Vector3.new(2, h, 2), CFrame.new(pos), L.pillar), L.stone)
+		local top = pos + Vector3.yAxis * (h / 2)
+		decor(dress(block(lobby, "Cap", Vector3.new(2.6, 0.5, 2.6), CFrame.new(top), L.trim), Enum.Material.Metal))
+		local at = CFrame.new(top + Vector3.yAxis * 0.95)
+		local lamp = decor(block(lobby, "Lamp", Vector3.new(0.5, 0.7, 0.5), at, L.lamp, true))
+		local glass = decor(dress(block(lobby, "Lantern", Vector3.new(1.1, 1.3, 1.1), at, L.lamp), Enum.Material.Glass))
+		glass.Transparency = 0.6
+		local light = Instance.new("PointLight")
+		light.Color = L.lamp
+		light.Range = 14
+		light.Brightness = 1.4
+		light.Parent = lamp
 	end
+end
+
+local field = Enum.Material.ForceField
+-- A stone arch facing `target`, with a vortex and a carved sign. Visual only: no queue logic.
+local function portal(
+	name: string,
+	at: CFrame,
+	width: number,
+	height: number,
+	depth: number,
+	arch: Color3,
+	material: Enum.Material,
+	vortex: Color3
+): Model
+	local m = model(name, lobby)
+	for side = -1, 1, 2 do
+		local x = side * (width + depth) / 2
+		dress(block(m, "Pillar", Vector3.new(depth, height, depth), at * CFrame.new(x, height / 2, 0), arch), material)
+		dress(
+			block(m, "Plinth", Vector3.new(depth + 1.2, 1.2, depth + 1.2), at * CFrame.new(x, 0.6, 0), arch),
+			material
+		)
+	end
+	local lintel = Vector3.new(width + 2 * depth + 2, depth + 1, depth + 0.6)
+	dress(block(m, "Lintel", lintel, at * CFrame.new(0, height + lintel.Y / 2, 0), arch), material)
+	-- Dark backing plus a ForceField veil: the material shimmers on its own, so the portal reads as alive
+	-- without VFX (VFX direction is still open) and without blowing out to white like Neon.
+	decor(
+		block(m, "Depth", Vector3.new(width, height, 0.2), at * CFrame.new(0, height / 2, 0.4), vortex:Lerp(C.ink, 0.5))
+	)
+	decor(dress(block(m, "Vortex", Vector3.new(width, height, 0.3), at * CFrame.new(0, height / 2, 0), vortex), field))
+	local spin = math.min(width, height) * 0.85
+	for k, scale in { 1, 0.62, 0.28 } do
+		local ring = decor(
+			dress(
+				block(
+					m,
+					"Swirl",
+					Vector3.new(0.1, spin * scale, spin * scale),
+					at * CFrame.new(0, height / 2, -0.2 - k * 0.04) * CFrame.Angles(0, math.pi / 2, 0),
+					vortex:Lerp(C.ink, 0.15 * k)
+				),
+				field
+			)
+		)
+		ring.Shape = Enum.PartType.Cylinder
+	end
+	local plate = decor(
+		block(
+			m,
+			"Sign",
+			Vector3.new(width + 1, lintel.Y - 0.8, 0.3),
+			at * CFrame.new(0, height + lintel.Y / 2, -lintel.Z / 2 - 0.16),
+			arch:Lerp(C.ink, 0.45)
+		)
+	)
+	sign(plate, name, L.sign)
+	return m
+end
+local toPlaza = Vector3.new(0, 0, 10)
+-- IGNORANCE: the default queue for the default mode, straight ahead of the arrival point.
+portal(
+	"IGNORANCE",
+	CFrame.lookAt(Vector3.new(0, 0, -29), toPlaza),
+	11,
+	16,
+	3,
+	L.ignorance.arch,
+	L.ignorance.material,
+	L.ignorance.vortex
+)
+-- HUBRIS: the harder, gated mode. Grander, raised on steps and barred by an iron gate.
+do
+	local H = L.hubris
+	local at = CFrame.lookAt(Vector3.new(29, 0, -29), toPlaza)
+	dress(block(lobby, "Dais", Vector3.new(26, 4, 16), at * CFrame.new(0, -1.5, 0), H.step), L.stone)
+	dress(block(lobby, "Step", Vector3.new(22, 1, 12), at * CFrame.new(0, 1, 1), H.step), L.stone)
+	dress(block(lobby, "Step", Vector3.new(19, 1, 9), at * CFrame.new(0, 2, 2), H.step), L.stone)
+	local base = at * CFrame.new(0, 2.5, 2.5)
+	local width, height, depth = 13, 20, 4
+	local gate = portal("HUBRIS", base, width, height, depth, H.arch, H.material, H.vortex)
+	for side = -1, 1, 2 do
+		local x = side * (width + depth) / 2
+		decor(
+			dress(
+				block(
+					gate,
+					"Band",
+					Vector3.new(depth + 0.3, 1, depth + 0.3),
+					base * CFrame.new(x, height - 0.5, 0),
+					H.trim
+				),
+				Enum.Material.Metal
+			)
+		)
+		decor(
+			dress(
+				block(gate, "Band", Vector3.new(depth + 0.3, 0.6, depth + 0.3), base * CFrame.new(x, 3, 0), H.trim),
+				Enum.Material.Metal
+			)
+		)
+	end
+	for k = -3, 3 do
+		decor(
+			dress(
+				block(
+					gate,
+					"Bar",
+					Vector3.new(0.45, height, 0.45),
+					base * CFrame.new(k * width / 8, height / 2, -0.6),
+					H.gate
+				),
+				Enum.Material.Metal
+			)
+		)
+	end
+	for _, y in { height * 0.3, height * 0.7 } do
+		decor(
+			dress(
+				block(gate, "Bar", Vector3.new(width, 0.45, 0.45), base * CFrame.new(0, y, -0.7), H.gate),
+				Enum.Material.Metal
+			)
+		)
+	end
+	-- Crown of five gold spikes along the lintel.
+	local crownY = height + depth + 1
+	for k = -2, 2 do
+		local s = if k == 0 then 3.4 else 2.6 - math.abs(k) * 0.3
+		local cf = base * CFrame.new(k * 4, crownY, 0) * CFrame.Angles(0, 0, math.pi / 4)
+		decor(dress(block(gate, "Crown", Vector3.new(s, s, 1.2), cf, H.trim), Enum.Material.Metal))
+	end
+end
+-- Blood moon over the plaza.
+local moonAt = CFrame.new(-150, 110, -260)
+local moon = decor(block(lobby, "Blood Moon", Vector3.new(56, 56, 56), moonAt, L.moon))
+local halo = decor(dress(block(lobby, "Moon Halo", Vector3.new(72, 72, 72), moonAt, L.moon), field))
+for _, p in { moon, halo } do
+	p.Shape = Enum.PartType.Ball
+	p.CastShadow = false
 end
 
 lobby:PivotTo(lobby:GetPivot() + Vector3.yAxis * T.Match.plazaHeight)
@@ -130,6 +314,8 @@ local kit: Types.StageKit = {
 	disk = disk,
 	plank = plank,
 	pose = pose,
+	dress = dress,
+	decor = decor,
 }
 -- Every stage starts at the same radius; fighters start on opposite sides of the centre.
 local function spawnPose(index: number): CFrame

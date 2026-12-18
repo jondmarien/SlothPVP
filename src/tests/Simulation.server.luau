@@ -265,12 +265,17 @@ local function pureChecks()
 	assert(S.Tuning.Lust.finalStretchSeconds == 10, "Lust final stretch")
 	assert(S.Tuning.Lust.finalResetSeconds == 18, "Lust final tag resets to 18 seconds")
 	assert(S.Tuning.Lust.tagImmobileSeconds == 2, "tag immobility unchanged")
-	assert(#S.Theme.clock == T.Match.rounds + 1, "clock palette includes midnight")
-	for i, color in S.Theme.clock do
-		assert(S.Theme.sky[i].Color == color, "sky follows clock " .. i)
+	assert(#S.Theme.titleCards == T.Match.rounds + 1, "title-card ramp includes midnight")
+	assert(#S.Theme.skyGradient == T.Match.rounds + 1, "sky gradient includes midnight")
+	for i, g in S.Theme.skyGradient do
+		assert(S.Theme.sky[i].Color == g.low and S.Theme.sky[i].Decay == g.top, "sky follows gradient " .. i)
 	end
-	local midnight = S.Theme.sky[T.Match.rounds + 1]
-	assert(midnight.Color == Color3.new(0, 0, 0) and midnight.Decay == S.Theme.midnightAura, "midnight sky")
+	assert(#S.Theme.skybox.hours == T.Match.rounds + 1, "one skybox per hour")
+	for i, f in S.Theme.skybox.hours do
+		assert(f.side:match("^rbxassetid://%d+$") and f.up:match("^rbxassetid://%d+$"), "skybox ids " .. i)
+	end
+	local midnight = S.Theme.skyGradient[T.Match.rounds + 1]
+	assert(midnight.top == Color3.fromHex("05030A") and midnight.low == Color3.fromHex("2A0B1E"), "midnight sky")
 
 	local M = Modules.Motion
 	local on =
