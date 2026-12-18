@@ -9,6 +9,8 @@ local services = game:GetService("ServerScriptService")
 local server = services:FindFirstChild("Server") or services
 local strike = require(server:WaitForChild("CombatService") :: ModuleScript)
 local T = S.Tuning
+-- Simulation callbacks may not call GetService, so fetch it up front.
+local starter = game:GetService("StarterPlayer")
 local function rig(x: number): Modules.Body
 	local model = Instance.new("Model")
 	local root = Instance.new("Part")
@@ -35,6 +37,8 @@ end
 local function reset(style: string, weapon: string)
 	Sim.reset(a, frame, 0, true, style, weapon)
 	Sim.reset(b, frame * CFrame.new(0, 0, -4), 0, true, style, weapon)
+	Sim.clearEffects(a.root)
+	Sim.clearEffects(b.root)
 	Sim.step(a, 0, Vector3.zero, false, false)
 end
 local controller = Instance.new("ControllerManager")
@@ -152,6 +156,94 @@ local function combatChecks()
 	b.root:SetAttribute("InvulnerableUntil", time() + 2)
 	reset("Caveman", "StopSign")
 	close(b.root:GetAttribute("InvulnerableUntil"), 0)
+end
+-- M2 round modifiers: fat stages, Oil, Pride cap, Envy auras, Shocked and Glue.
+local function modifierChecks()
+	local caveman = T.Movement.speed[S.Styles.Caveman.speed]
+	workspace:SetAttribute("JukeInertia", false)
+	local function run(): number
+		Sim.step(a, 1 / 60, Vector3.xAxis, false, false)
+		return a.drive.PlaneVelocity.X
+	end
+	local fat = T.Gluttony.stages[2]
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("FatStage", 2)
+	close(run(), caveman * fat.speed)
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("OilUntil", time() + 1)
+	close(run(), caveman * T.Wrath.oilSpeedMultiplier)
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("NoSprint", true)
+	close(run(), caveman * T.Pride.noSprintSpeedMultiplier)
+	-- The Pride cap and exhaustion are both "no sprint" and do not stack.
+	a.root:SetAttribute("Energy", 0)
+	close(run(), caveman * math.min(T.Pride.noSprintSpeedMultiplier, T.Movement.exhaustedSpeedMultiplier))
+	Sim.clearEffects(a.root)
+	close(run(), caveman * T.Movement.exhaustedSpeedMultiplier)
+	workspace:SetAttribute("JukeInertia", nil)
+
+	-- Enraged doubles stamina regen (not infinite): after the 0.5 s delay, 0.25 s refills 50%.
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("Aura", "Enraged")
+	a.root:SetAttribute("Energy", 0)
+	Sim.step(a, T.Stamina.refillDelaySeconds, Vector3.zero, false, false)
+	Sim.step(a, 0.25, Vector3.zero, false, false)
+	close(a.root:GetAttribute("Energy"), 0.25 * T.Lust.enragedStaminaMultiplier * 100 / T.Stamina.stillRefillSeconds)
+	Sim.step(a, 0.25, Vector3.zero, false, false)
+	close(a.root:GetAttribute("Energy"), 100)
+
+	-- Spiteful halves the swing cooldown; Shocked blocks starting a swing.
+	local stop = S.Weapons.StopSign
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("Aura", "Spiteful")
+	Sim.step(a, 1 / 60, Vector3.zero, false, true)
+	local at = a.root:GetAttribute("StrikeAt")
+	close(a.root:GetAttribute("NextSwing") - at, T.Weapon.cooldown[stop.weight] * T.Lust.spitefulCooldownMultiplier)
+	Sim.clearEffects(a.root)
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("ShockedUntil", time() + 1)
+	Sim.step(a, 1 / 60, Vector3.zero, false, true)
+	close(a.root:GetAttribute("StrikeAt"), 0)
+	Sim.effects(a.root):SetAttribute("ShockedUntil", time())
+	Sim.step(a, 1 / 60, Vector3.zero, false, false)
+	Sim.step(a, 1 / 60, Vector3.zero, false, true)
+	assert(a.root:GetAttribute("StrikeAt") > 0, "swing returns when Shocked ends")
+
+	-- Glue zeroes the jump property the Humanoid uses and restores the StarterPlayer default.
+	reset("Caveman", "StopSign")
+	Sim.effects(a.root):SetAttribute("GlueUntil", time() + 1)
+	Sim.step(a, 1 / 60, Vector3.zero, false, false)
+	assert((if a.hum.UseJumpPower then a.hum.JumpPower else a.hum.JumpHeight) == 0, "glued")
+	Sim.clearEffects(a.root)
+	Sim.step(a, 1 / 60, Vector3.zero, false, false)
+	if a.hum.UseJumpPower then
+		close(a.hum.JumpPower, starter.CharacterJumpPower)
+	else
+		close(a.hum.JumpHeight, starter.CharacterJumpHeight)
+	end
+
+	-- Fat hitbox: a target just beyond Stop Sign reach (or just outside its arc) is hit only while fat.
+	local reach = T.Weapon.reach[stop.reach]
+	local pad = T.Gluttony.bodyRadius * (T.Gluttony.stages[#T.Gluttony.stages].hitbox - 1)
+	for _, offset in { CFrame.new(0, 0, -reach - pad * 0.5), CFrame.new(reach * 0.32, 0, -reach * 0.8) } do
+		reset("Caveman", "StopSign")
+		b.root.CFrame = frame * offset
+		a.root:SetAttribute("StrikeAt", time())
+		assert(not strike(a, b), "thin target missed")
+		reset("Caveman", "StopSign")
+		b.root.CFrame = frame * offset
+		Sim.effects(b.root):SetAttribute("FatStage", #T.Gluttony.stages)
+		a.root:SetAttribute("StrikeAt", time())
+		assert(strike(a, b), "fat target hit")
+		Sim.clearEffects(b.root)
+	end
+	local status = Sim.status(a.root, time())
+	assert(#status == 0, "clearEffects leaves no chips")
+	Sim.effects(a.root):SetAttribute("Role", "Lovestruck")
+	Sim.effects(a.root):SetAttribute("OilUntil", time() + 2)
+	status = Sim.status(a.root, time())
+	assert(status[1].text == "LOVESTRUCK" and status[2].key == "Oil" and status[2].ends > time(), "status chips")
+	Sim.clearEffects(a.root)
 end
 -- Weapon data from design doc v2 and the pure movement / tiebreaker logic behind the A/B toggle.
 local function pureChecks()
@@ -323,6 +415,7 @@ Run:BindToSimulation(function(dt)
 	if crossingStep == 0 then
 		exercise()
 		combatChecks()
+		modifierChecks()
 		pureChecks()
 		reset("Wizard", "Cymbals")
 		a.root:SetAttribute("StrikeAt", time())

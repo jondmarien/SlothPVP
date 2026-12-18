@@ -19,4 +19,5 @@ return table.freeze({
 	Simulation = require(root:WaitForChild("Simulation") :: ModuleScript),
 	Motion = require(root:WaitForChild("Motion") :: ModuleScript),
 	Sloth = require(root:WaitForChild("Sloth") :: ModuleScript),
+	MatchRules = require(root:WaitForChild("MatchRules") :: ModuleScript),
 })

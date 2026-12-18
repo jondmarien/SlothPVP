@@ -98,6 +98,32 @@ local Tuning = {
 		ringOutImmobileSeconds = 1,
 		ringOutInvulnSeconds = 2,
 		ringOutY = -20, -- root Y below this counts as a ring-out
+		-- TODO(Francis): provisional. The grandfather-clock cutscene plays before each round, outside the
+		-- 60 s round timer. Rounds 2, 3, 5 and 6 show "ROUND n" (the doc names only 1, 4 and Midnight).
+		cutsceneSeconds = 1.5,
+		-- Final result screen (and the Midnight cutscene before a Sloth result plays inside it).
+		resultSeconds = 10,
+	},
+
+	-- Loser picks the next game between rounds.
+	Pick = {
+		seconds = 8,
+		-- Server-side rate limit per player for PickGame requests.
+		requestCooldown = 0.2,
+	},
+
+	-- TODO(Francis): provisional. Forfeit is offered between rounds only (never mid-round).
+	Forfeit = {
+		lossStreak = 3,
+		requestCooldown = 0.5,
+	},
+
+	-- TODO(Francis): provisional. A round counts as idle when the player sent no move, roll or jump input.
+	AFK = {
+		idleRounds = 2,
+		-- Termination at or before this round ends the match with no result; later it is an AFK loss.
+		noResultThroughRound = 2,
+		moveThreshold = 0.05,
 	},
 
 	Arena = {
@@ -146,6 +172,78 @@ local Tuning = {
 		-- the opponent Spiteful (half weapon cooldown).
 		enragedStaminaMultiplier = 2,
 		spitefulCooldownMultiplier = 0.5,
+		-- Root-to-root distance that counts as direct contact for a tag.
+		tagRadius = 4.5,
+	},
+
+	-- Fat stages, in order. Per stage: slight speed loss, moderate hitbox (and collision body) growth.
+	Gluttony = {
+		applesPerStage = 2,
+		stages = table.freeze({
+			table.freeze({ speed = 0.95, hitbox = 1.25 }),
+			table.freeze({ speed = 0.9, hitbox = 1.5 }),
+			table.freeze({ speed = 0.85, hitbox = 1.75 }),
+		}),
+		-- Unscaled half-width and height of the collidable fat body welded around the root.
+		bodyRadius = 1.5,
+		bodyHeight = 2.4,
+	},
+
+	-- Jungle gym on the OBBY: data-driven pieces placed by angle (degrees) and distance from the centre.
+	-- Keep every piece inside radius 48 so the edge stays clear for respawns and Lust blowback.
+	Obby = {
+		pieces = table.freeze({
+			table.freeze({ kind = "Platform", angle = 0, distance = 0, size = Vector3.new(12, 3, 12) }),
+			table.freeze({ kind = "Ramp", angle = 0, distance = 10, size = Vector3.new(8, 3, 8) }),
+			table.freeze({ kind = "Ramp", angle = 180, distance = 10, size = Vector3.new(8, 3, 8) }),
+			table.freeze({ kind = "Wall", angle = 45, distance = 22, size = Vector3.new(14, 8, 2) }),
+			table.freeze({ kind = "Wall", angle = 135, distance = 22, size = Vector3.new(14, 8, 2) }),
+			table.freeze({ kind = "Wall", angle = 225, distance = 22, size = Vector3.new(14, 8, 2) }),
+			table.freeze({ kind = "Wall", angle = 315, distance = 22, size = Vector3.new(14, 8, 2) }),
+			table.freeze({ kind = "Pillar", angle = 0, distance = 38, size = Vector3.new(4, 10, 4) }),
+			table.freeze({ kind = "Pillar", angle = 30, distance = 42, size = Vector3.new(4, 10, 4) }),
+			table.freeze({ kind = "Pillar", angle = 150, distance = 42, size = Vector3.new(4, 10, 4) }),
+			table.freeze({ kind = "Pillar", angle = 180, distance = 38, size = Vector3.new(4, 10, 4) }),
+			table.freeze({ kind = "Pillar", angle = 210, distance = 42, size = Vector3.new(4, 10, 4) }),
+			table.freeze({ kind = "Pillar", angle = 330, distance = 42, size = Vector3.new(4, 10, 4) }),
+			table.freeze({ kind = "Wall", angle = 0, distance = 30, size = Vector3.new(2, 3, 10) }),
+			table.freeze({ kind = "Wall", angle = 180, distance = 30, size = Vector3.new(2, 3, 10) }),
+		}),
+	},
+
+	-- TODO(Francis): provisional crumble cadence. The outer 60% of the diameter crumbles in rings, outside
+	-- in, so the playable radius goes from 60 to 24 by round end. Ring i (1 = outermost) crumbles at
+	-- firstCrumbleSeconds + (i - 1) * crumbleIntervalSeconds, after telegraphSeconds of warning.
+	Royale = {
+		endRadius = 24,
+		ringCount = 6,
+		firstCrumbleSeconds = 12,
+		crumbleIntervalSeconds = 9,
+		telegraphSeconds = 2,
+	},
+
+	Wrath = {
+		-- TODO(Francis): provisional. The doc only gives -1 per ring-out; +1 per surviving second rewards dodging.
+		scorePerSecond = 1,
+		ringOutPenalty = 1,
+		projectileInterval = 0.7,
+		projectileSpeed = 30,
+		projectileSize = 2,
+		projectileHeight = 3,
+		projectileSpawnRadius = 66,
+		projectileAimSpread = 18,
+		hitRadius = 2.5,
+		oilSeconds = 3,
+		oilSpeedMultiplier = 0.6,
+		glueSeconds = 3,
+		shockSeconds = 2.5,
+	},
+
+	-- TODO(Francis): provisional. "Cannot sprint" caps the leader at 70% speed (the exhausted speed);
+	-- the leader may still roll with stamina.
+	Pride = {
+		leadMargin = 2,
+		noSprintSpeedMultiplier = 0.7,
 	},
 }
 
