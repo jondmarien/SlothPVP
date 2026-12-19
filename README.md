@@ -105,7 +105,7 @@ rojo serve default.project.json
 3. In **Plugins → Rojo**, connect to **localhost:34873** while Studio is in Edit mode. During a playtest the Rojo panel belongs to the test client, and connecting fails with `Http requests can only be executed by game server`; stop the playtest first. Check that the sync preview says SlothPVP. Keep **Enable Sync Fallback** on in the Rojo plugin's settings (the default): the mesh models in `assets/models/HeroMeshes` and `assets/models/WeaponMeshes` sync into **ServerStorage** through it, because the plugin can't set a MeshPart's mesh directly. With it off, the meshes arrive without geometry; build a place file instead. If a weapon renders as a grey box after a live sync, reconnect Rojo.
 4. Press **Play**. The server builds Dusk Plaza at runtime. Each match builds the stages it needs, keeps only the active one in Workspace and destroys them at match end.
 
-Don't add `LightingStyle` to Lighting in `default.project.json`. Rojo 7.8's plugin can't set it, tries to replace the whole Lighting service, fails, and skips the rest of the Lighting sync. [Presentation.luau](src/client/Presentation.luau) sets it on the client instead.
+Set **Lighting → LightingStyle** to **Realistic** by hand in Studio's Properties and save the place. Nothing else can set it: game scripts lack the permission, and Rojo 7.8's plugin can't set it either. Don't add it to `default.project.json`: the plugin then tries to replace the whole Lighting service, fails, and skips the rest of the Lighting sync.
 
 For a standalone local build, run `rojo build default.project.json -o SlothPVP.rbxl` and open the resulting file in Studio. Standalone builds can lack the experience’s Avatar Settings. Use the synced experience to evaluate Classic Movement.
 
@@ -195,7 +195,7 @@ The ramp is still proposed, so expect to repeat this.
 
 ### Lighting
 
-`default.project.json` holds the static setup: environment specular 1 (metals reflect the sky), environment diffuse 0.6, `PrioritizeLightingQuality`, shadow softness 0.25, the Default tonemapper, and the Bloom, Grade (ColorCorrection) and SunRays effects. [Presentation.luau](src/client/Presentation.luau) sets `LightingStyle` to Realistic. Each round, it tweens the hour's values from [Grade.luau](src/shared/Config/Grade.luau) along with the clock, sky and atmosphere. The colours come from `Theme.sky`, so the ramp stays in one place.
+`default.project.json` holds the static setup: environment specular 1 (metals reflect the sky), environment diffuse 0.6, `PrioritizeLightingQuality`, shadow softness 0.25, the Default tonemapper, and the Bloom, Grade (ColorCorrection) and SunRays effects. `LightingStyle` is Realistic, set by hand in the place (see [Play in Studio](#play-in-studio)). Each round, [Presentation.luau](src/client/Presentation.luau) tweens the hour's values from [Grade.luau](src/shared/Config/Grade.luau) along with the clock, sky and atmosphere. The colours come from `Theme.sky`, so the ramp stays in one place.
 
 Keep the outdoor fill close to neutral grey when tuning the grade. A dark red fill at night turns fighters near-black. Judge changes from phone-size captures at both low and high quality: low quality turns bloom off.
 

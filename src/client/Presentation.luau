@@ -15,8 +15,6 @@ local function effect<T>(class: string, name: string): T
 	made.Parent = Lighting
 	return made :: any
 end
--- Rojo 7.8's plugin can't sync Lighting.LightingStyle, so the client sets it.
-Lighting.LightingStyle = Enum.LightingStyle.Realistic
 local grade = effect("ColorCorrectionEffect", "Grade") :: ColorCorrectionEffect
 local bloom = effect("BloomEffect", "Bloom") :: BloomEffect
 local sunRays = effect("SunRaysEffect", "SunRays") :: SunRaysEffect

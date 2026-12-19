@@ -2,7 +2,7 @@
 -- Per-hour lighting grade on top of Theme's sky ramp: index 1-6 are 6 PM to 11 PM, 7 is Midnight.
 -- Colours come from Theme.sky so the ramp stays the one place to change them. Presentation tweens these
 -- with the hour; the static Lighting setup (tonemapper, effect instances) is in default.project.json, and
--- Presentation sets LightingStyle.
+-- LightingStyle (Realistic) is set by hand in the place.
 --
 -- Keep the outdoor fill close to neutral grey: a dark red fill at night turns fighters near-black.
 --
