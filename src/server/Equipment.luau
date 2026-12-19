@@ -78,9 +78,25 @@ local function equip(character: Model, style: string, weapon: string)
 	-- both fists close on its grips. IK raises the arms; rigs without grip attachments just weld it to the hand.
 	local hold = Holds[weapon]
 	local mesh = (meshes:WaitForChild(weapon) :: Model):Clone()
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local fist = hand:FindFirstChild("RightGripAttachment") :: Attachment?
-	local mount = if hold.at then root else hand
-	local seat = if hold.at then root.CFrame * CFrame.new(hold.at) elseif fist then fist.WorldCFrame else hand.CFrame
+	-- The upper arm and grip attachment IK needs to pose one arm, if this rig has them.
+	local function arm(side: string): (Instance?, Instance?)
+		local sideHand = character:FindFirstChild(side .. "Hand")
+		return character:FindFirstChild(side .. "UpperArm"),
+			sideHand and sideHand:FindFirstChild(side .. "GripAttachment")
+	end
+	local function canPose(side: string): boolean
+		local upper, grip = arm(side)
+		return humanoid ~= nil and upper ~= nil and grip ~= nil
+	end
+	-- Only ride on the root when both arms can reach it; otherwise the two-hander goes in the hand like the rest.
+	local twoHanded = hold.at ~= nil and hold.hands ~= nil and canPose("Right") and canPose("Left")
+	local mount = if twoHanded then root else hand
+	local seat = if twoHanded
+		then root.CFrame * CFrame.new(hold.at :: Vector3)
+		elseif fist then fist.WorldCFrame
+		else hand.CFrame
 	mesh:PivotTo(seat * hold.turn * CFrame.new(-hold.grip))
 	for _, p in mesh:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -92,7 +108,6 @@ local function equip(character: Model, style: string, weapon: string)
 	end
 	mesh.Parent = kit
 	kit.Parent = character
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
 		return
 	end
@@ -108,9 +123,7 @@ local function equip(character: Model, style: string, weapon: string)
 	end
 	-- Put a fist at `where`, its grip attachment lined up with the character (+Y up, -Z forward).
 	local function reach(side: string, parent: BasePart, where: CFrame)
-		local upper = character:FindFirstChild(side .. "UpperArm")
-		local sideHand = character:FindFirstChild(side .. "Hand")
-		local grip = sideHand and sideHand:FindFirstChild(side .. "GripAttachment")
+		local upper, grip = arm(side)
 		if not (upper and grip) then
 			return
 		end
@@ -126,7 +139,7 @@ local function equip(character: Model, style: string, weapon: string)
 		ik.Target = target
 		ik.Parent = humanoid
 	end
-	if hold.hands then
+	if twoHanded then
 		for side, gripName in hold.hands :: { [string]: string } do
 			local part = mesh:FindFirstChild(gripName, true) :: BasePart?
 			if part then
