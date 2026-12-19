@@ -90,7 +90,8 @@
         "Ambient": [0.38, 0.37, 0.48],
         "Brightness": 2,
         "ClockTime": 18,
-        "GlobalShadows": true
+        "GlobalShadows": true,
+        "EnvironmentSpecularScale": 1
       },
       "Atmosphere": {
         "$className": "Atmosphere"
