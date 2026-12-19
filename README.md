@@ -2,7 +2,7 @@
 
 SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular stages: race for apples, chase or flee in a game of tag, and dodge a bullet hell on a crumbling stage. Each match lasts six one-minute rounds, from dusk to midnight, and fits within ten minutes. It is a 1v1 game; a future 3v3 could be added later.
 
-![Round two at 7 PM: Lust on OBBY. The Satisfied player keeps away from the Lovestruck practice bot among the jungle gym walls.](docs/m2-playtest.png)
+![Round one at 6 PM: Lust on OBBY. The Satisfied player, holding the Stop Sign, keeps away from the Lovestruck practice bot behind the oxblood-brick walls.](docs/m4b/readme-hero-obby.jpg)
 
 **Milestone 2 is playable in Studio.** All six games, three stages, loser-picks, Demon Time variants, grandfather-clock cutscenes, the Sloth result screen, forfeit and AFK handling. A full solo match against the practice bot took 417 seconds. The duel still needs a two-client playtest.
 
@@ -11,7 +11,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular
 ## How to play
 
 1. Open **Loadout** in Dusk Plaza. Pick one movement style and one weapon for your own avatar. You start with Caveman and Stop Sign.
-2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
+2. Stand on the **gold pad** for practice or have both players stand on the **pale pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
 3. Round one is a random game. A short grandfather-clock cutscene and title card open every round; the 60-second timer starts after it.
 4. The loser of each round picks the next game. Games can be played more than once; a player just can’t pick the same game as their own last pick, so after Player A picks Greed, Player B can pick Greed next. A drawn round or a bot loser gets a server pick. Rounds four to six are **Demon Time** and play each picked game’s Demon variant.
 5. The player with more round wins takes the match. A match drawn after six rounds goes to **Sloth**: least distance, fewest swings and fewest rolls, best two of three. Only Sloth brings the midnight cutscene.
@@ -25,9 +25,9 @@ SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular
 
 | Dusk Plaza | The centre trap |
 | --- | --- |
-| ![Mint duel pad on the left and gold practice pad on the right in Dusk Plaza](docs/m1-lobby.jpg) | ![The centre trap flashes red as the warning appears above the arena](docs/m1-trap.jpg) |
+| ![Dusk Plaza: the pale duel pad on the left, the gold practice pad on the right, and the IGNORANCE and HUBRIS portals behind](docs/m4b/readme-lobby.jpg) | ![The dinner-plate trap door flashes as CENTRE OPENING appears, in the ARENA banquet hall at 7 PM](docs/m4b/readme-trap.jpg) |
 
-*These two screenshots show earlier local playtests. The palette and props are placeholders while the art direction is undecided.*
+*Screenshots from a Studio playtest of the current build, at 1080p and high graphics quality.*
 
 The sky, clock, title cards and stage accents progress from yellow (DUSK) through orange, deep orange, red (DEMON TIME), deep red and crimson. Only a Sloth result brings MIDNIGHT, with black text and a crimson aura. The HUD shows status chips for roles, auras, debuffs with seconds left, fat stage and Pride’s no-sprint handicap, for you and your opponent.
 
@@ -102,8 +102,10 @@ rojo serve default.project.json
 
 1. Open the SlothPVP place in Roblox Studio and save a backup before syncing.
 2. In **Explorer**, select **Workspace** and confirm **AuthorityMode** is **Server**. In **Avatar Settings → Movement → Motion System**, select **Classic Movement**. High-Fidelity is optional and untested.
-3. In **Plugins → Rojo**, connect to **localhost:34873**. Check that the sync preview says SlothPVP. Keep **Enable Sync Fallback** on in the Rojo plugin's settings (the default): the hero mesh models in `assets/models/HeroMeshes` sync into **ServerStorage.HeroMeshes** through it, because the plugin can't set a MeshPart's mesh directly. With it off, the meshes arrive without geometry; build a place file instead.
+3. In **Plugins → Rojo**, connect to **localhost:34873** while Studio is in Edit mode. During a playtest the Rojo panel belongs to the test client, and connecting fails with `Http requests can only be executed by game server`; stop the playtest first. Check that the sync preview says SlothPVP. Keep **Enable Sync Fallback** on in the Rojo plugin's settings (the default): the mesh models in `assets/models/HeroMeshes` and `assets/models/WeaponMeshes` sync into **ServerStorage** through it, because the plugin can't set a MeshPart's mesh directly. With it off, the meshes arrive without geometry; build a place file instead. If a weapon renders as a grey box after a live sync, reconnect Rojo.
 4. Press **Play**. The server builds Dusk Plaza at runtime. Each match builds the stages it needs, keeps only the active one in Workspace and destroys them at match end.
+
+Set **Lighting → LightingStyle** to **Realistic** by hand in Studio's Properties and save the place. Nothing else can set it: game scripts lack the permission, and Rojo 7.8's plugin can't set it either. Don't add it to `default.project.json`: the plugin then tries to replace the whole Lighting service, fails, and skips the rest of the Lighting sync.
 
 For a standalone local build, run `rojo build default.project.json -o SlothPVP.rbxl` and open the resulting file in Studio. Standalone builds can lack the experience’s Avatar Settings. Use the synced experience to evaluate Classic Movement.
 
@@ -134,10 +136,13 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 
 | Path | Responsibility |
 | --- | --- |
-| [default.project.json](default.project.json) | Maps Luau into Studio and defines input bindings, remotes and server authority settings |
+| [default.project.json](default.project.json) | Maps Luau and mesh models into Studio and defines input bindings, remotes, server authority settings, and the static Lighting setup and post-processing effects |
 | [src/SlothModules.luau](src/SlothModules.luau) | Resolves the shared ModuleScript even when an unrelated folder has the same name |
 | [src/shared](src/shared) | Shared simulation and frozen configuration, including the [playtest palette](src/shared/Config/Theme.luau) |
 | [src/shared/MatchRules.luau](src/shared/MatchRules.luau) | Pure match rules: picks, Demon Time, forfeit, AFK, Sloth, clock and mode scoring |
+| [src/shared/Config/WeaponMeshes.luau](src/shared/Config/WeaponMeshes.luau) | How each weapon mesh is held: grip point, turn, and the two hand grips for the Hose |
+| [src/shared/Config/Grade.luau](src/shared/Config/Grade.luau) | Per-hour lighting grade: outdoor fill, sun tint, exposure, contrast, bloom and sun rays |
+| [assets/models](assets/models) | Hero and weapon mesh models (`.rbxm`) that Rojo syncs into ServerStorage |
 | [src/server](src/server) | Match loop, stage registry and the three stage builders, picks and forfeit, fighters, equipment, hit detection, bot |
 | [src/server/Modes](src/server/Modes) | The six Sin games behind one [interface](src/server/Modes/ModeInterface.luau) |
 | [src/client](src/client) | Movement prediction, combat effects, loadout, pick and result screens, HUD, cutscenes and lighting |
@@ -147,6 +152,7 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | [CLAUDE.md](CLAUDE.md) | Rules learned by the coding agent (keep Rojo at 7.8.0) |
 | [tools/sky.py](tools/sky.py) | Draws the per-hour skybox faces in [assets/sky](assets/sky) from the sky gradient in Theme |
 | [docs/m4a](docs/m4a) | In-game screenshots of the M4A art pass |
+| [docs/m4b](docs/m4b) | In-game screenshots of the M4B weapon holds and the lighting pass |
 | `docs/art-direction/asset-list-m4a.md` | M4B asset list: lobby, ARENA, and OBBY, checked against current Roblox specs |
 
 The [server-authoritative simulation](https://create.roblox.com/docs/projects/server-authority) runs at 60 Hz. The [Input Action System](https://create.roblox.com/docs/input/input-action-system) supplies roll and attack input. The [Character Controller Library](https://create.roblox.com/docs/characters/character-controller-library) drives normal running. Rolls and knockback temporarily control horizontal velocity.
@@ -159,13 +165,15 @@ Edit strict Luau on disk under `src/`. Weld props to the player’s avatar, keep
 
 ## Art direction (M4A)
 
-Francis’s tone: a serious, sinister world against cute, innocent fighters and weapons, “literal hell with nothing but a stapler.” Every visual value lives in [Theme.luau](src/shared/Config/Theme.luau), so art can be swapped without touching gameplay.
+Francis’s tone: a serious, sinister world against cute, innocent fighters and weapons, “literal hell with nothing but a stapler.” Colors, materials and fonts live in [Theme.luau](src/shared/Config/Theme.luau), the per-hour lighting grade in [Grade.luau](src/shared/Config/Grade.luau), and weapon holds in [WeaponMeshes.luau](src/shared/Config/WeaponMeshes.luau), so art can be swapped without touching gameplay.
 
 | Area | In game now | Status |
 | --- | --- | --- |
-| Lobby (Dusk Plaza) | Exactly two portals: IGNORANCE (the default queue for the default mode, straight ahead of the arrival point) and HUBRIS (the harder gated mode: raised, grander, barred). Both are visual only. Stone lamp posts and a blood moon | Locked direction |
+| Lobby (Dusk Plaza) | Exactly two portals: IGNORANCE (the default queue for the default mode, straight ahead of the arrival point) and HUBRIS (the harder gated mode: raised, grander, barred). Both are visual only, with hero mesh frames. Stone pillars topped with gold candle meshes, and a blood moon | Locked direction |
 | ARENA | Elegant banquet hall with no clock elements: dark wood deck, marble columns with candelabras, crimson drapes, a sunken hall with banquet tables, chandeliers. The trap door is an ornate dinner plate with the same 36-stud radius, collision and timing | Locked direction |
 | OBBY | One solid floor across the whole stage, oxblood-brick jungle gym with gold caps, stone plinths and ember seams (trim is decor only; gameplay blocks keep their size), lava only around the outside | Locked direction |
+| Weapons | Six textured meshes, held in the Roblox tool pose with IK on the arms: Feather Duster v3 (6 studs, the long-reach pair with the Stop Sign), Scissors, Stop Sign, a stainless Box Fan, Cymbals, and the Hose, held two-handed, with a stainless nozzle, a black spray front and a blue water tank. Plain, everyday colours; creative colour is saved for skins | Box Fan and Hose nozzle stainless are drafts; the rest are locked |
+| Lighting | Realistic lighting with metal reflections, bloom on candles, flames, lava and vortexes, and a colour grade per hour that deepens into Demon Time. Fighters stay readable at every hour | See below |
 | Typography | Gothic display (Grenze Gotisch) for title cards; serif (Merriweather) everywhere else. Set as `FontFace` in Theme | Locked. Phone legibility of the serif is still to check |
 | Color ramp | 6 PM → 12 AM title-card colors split from per-hour sky gradients. Bright crimson is kept for the Midnight aura; mint is kept for protective states | Proposed, not locked |
 | Sky | One gradient skybox per hour, swapped by the client each round | See below |
@@ -185,6 +193,16 @@ Roblox’s default blue skybox mixed with the warm ramp reads olive green, so ea
 
 The ramp is still proposed, so expect to repeat this.
 
+### Lighting
+
+`default.project.json` holds the static setup: environment specular 1 (metals reflect the sky), environment diffuse 0.6, `PrioritizeLightingQuality`, shadow softness 0.25, the Default tonemapper, and the Bloom, Grade (ColorCorrection) and SunRays effects. `LightingStyle` is Realistic, set by hand in the place (see [Play in Studio](#play-in-studio)). Each round, [Presentation.luau](src/client/Presentation.luau) tweens the hour's values from [Grade.luau](src/shared/Config/Grade.luau) along with the clock, sky and atmosphere. The colours come from `Theme.sky`, so the ramp stays in one place.
+
+Keep the outdoor fill close to neutral grey when tuning the grade. A dark red fill at night turns fighters near-black. Judge changes from phone-size captures at both low and high quality: low quality turns bloom off.
+
+| 9 PM, before | 9 PM, after |
+| --- | --- |
+| ![Lobby at 9 PM before the lighting pass](docs/m4b/lighting-lobby-9pm-before.jpg) | ![Lobby at 9 PM after the lighting pass](docs/m4b/lighting-lobby-9pm-after.jpg) |
+
 | | |
 | --- | --- |
 | ![Dusk Plaza at 6 PM with the IGNORANCE and HUBRIS portals](docs/m4a/lobby-6pm.jpg) | ![ARENA banquet hall at 6 PM](docs/m4a/arena-6pm.jpg) |
@@ -194,7 +212,11 @@ The ramp is still proposed, so expect to repeat this.
 
 Forge owns M4B, the art pipeline that follows the M4A pass. About 90% of the world stays Roblox parts and shared materials. Custom meshes are for a few hero pieces, cleaned in Blender 5.3 and exported as FBX or glTF, with later updates through Reimport. Default free sources are ambientCG, Poly Haven, and Studio's built-in generators.
 
-The first checked list is `docs/art-direction/asset-list-m4a.md`, covering the lobby, ARENA, and OBBY. The first hero mesh underway is the IGNORANCE portal frame, under `assets/hero/ignorance-portal/`. It stays out of Studio until Jon reviews it. Open items stay open: the rendering style, ROYALE, VFX, grandfather-clock art, and the provisional Style hats and shoes.
+The first checked list is `docs/art-direction/asset-list-m4a.md`, covering the lobby, ARENA, and OBBY. The hero meshes are in the game: the IGNORANCE and HUBRIS portal frames, the dinner-plate trap door, the ARENA chandeliers and the candles. The stage builders clone them from **ServerStorage.HeroMeshes**. The weapons come from **ServerStorage.WeaponMeshes**, and `Equipment` clones and welds them.
+
+**Updating a mesh.** Rojo only copies the `.rbxm` files in `assets/models/` into Studio; it never writes Studio changes back. After a Reimport or any mesh or material edit in Studio, export the updated model back over its file in `assets/models/HeroMeshes` or `assets/models/WeaponMeshes` and commit it. Otherwise the next sync puts the old mesh back.
+
+Open items stay open: the rendering style, ROYALE, VFX, grandfather-clock art, and the provisional Style hats and shoes.
 
 ## Roadmap
 
