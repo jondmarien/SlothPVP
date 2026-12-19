@@ -62,6 +62,9 @@
     "ServerStorage": {
       "HeroMeshes": {
         "$path": "assets/models/HeroMeshes"
+      },
+      "WeaponMeshes": {
+        "$path": "assets/models/WeaponMeshes"
       }
     },
     "StarterPlayer": {
