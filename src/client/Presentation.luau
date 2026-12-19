@@ -2,8 +2,29 @@
 local Tween = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local S = require(game.ReplicatedStorage.SlothModules).Config
-local C, M = S.Theme, S.Tuning.Match
+local C, M, G = S.Theme, S.Tuning.Match, S.Grade
 local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
+-- Post-processing the per-hour grade drives (declared in default.project.json; made here if missing).
+local function effect<T>(class: string, name: string): T
+	local found = Lighting:FindFirstChild(name)
+	if found and found.ClassName == class then
+		return found :: any
+	end
+	local made = Instance.new(class :: any)
+	made.Name = name
+	made.Parent = Lighting
+	return made :: any
+end
+-- Rojo 7.8's plugin can't sync Lighting.LightingStyle, so the client sets it.
+Lighting.LightingStyle = Enum.LightingStyle.Realistic
+local grade = effect("ColorCorrectionEffect", "Grade") :: ColorCorrectionEffect
+local bloom = effect("BloomEffect", "Bloom") :: BloomEffect
+local sunRays = effect("SunRaysEffect", "SunRays") :: SunRaysEffect
+bloom.Size, bloom.Threshold = G.bloomSize, G.bloomThreshold
+sunRays.Spread = G.sunRaysSpread
+local function scaled(c: Color3, k: number): Color3
+	return Color3.new(math.min(c.R * k, 1), math.min(c.G * k, 1), math.min(c.B * k, 1))
+end
 -- The default blue skybox turns the warm ramp olive, so each hour gets its own gradient skybox.
 local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
 sky.Parent = Lighting
@@ -64,8 +85,25 @@ local function roundPresentation(
 	if palette then
 		ambient = ambient:Lerp(palette.tint, 0.15)
 	end
-	Tween:Create(Lighting, duration, { ClockTime = clock, Ambient = ambient }):Play()
+	-- The hour's grade (Config/Grade.luau): outdoor fill and sun tint from the low-sky colour, then the screen.
+	local g = G.hours[index]
+	local low = C.sky[index].Color
+	local outdoor = Color3.new(g.outdoor, g.outdoor, g.outdoor):Lerp(scaled(low, g.outdoor * 1.4), g.shadowTint)
+	Tween:Create(Lighting, duration, {
+		ClockTime = clock,
+		Ambient = ambient,
+		OutdoorAmbient = outdoor,
+		ColorShift_Top = scaled(low, g.sunTint),
+		ExposureCompensation = g.exposure,
+	}):Play()
 	Tween:Create(atmosphere, duration, C.sky[index]):Play()
+	Tween:Create(grade, duration, {
+		Contrast = g.contrast,
+		Saturation = g.saturation,
+		TintColor = Color3.new(1, 1, 1):Lerp(low, g.screenTint),
+	}):Play()
+	Tween:Create(bloom, duration, { Intensity = g.bloom }):Play()
+	Tween:Create(sunRays, duration, { Intensity = g.sunRays }):Play()
 	setSkybox(index)
 	if index == M.firstDemonTimeRound then
 		ping(0.52)

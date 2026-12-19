@@ -91,10 +91,28 @@
         "Brightness": 2,
         "ClockTime": 18,
         "GlobalShadows": true,
-        "EnvironmentSpecularScale": 1
+        "EnvironmentSpecularScale": 1,
+        "EnvironmentDiffuseScale": 0.6,
+        "PrioritizeLightingQuality": true,
+        "ShadowSoftness": 0.25
       },
       "Atmosphere": {
         "$className": "Atmosphere"
+      },
+      "ColorGrading": {
+        "$className": "ColorGradingEffect",
+        "$properties": { "TonemapperPreset": "Default" }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.45, "Size": 28, "Threshold": 0.9 }
+      },
+      "Grade": {
+        "$className": "ColorCorrectionEffect"
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": { "Intensity": 0.08, "Spread": 0.7 }
       }
     },
     "SoundService": {
