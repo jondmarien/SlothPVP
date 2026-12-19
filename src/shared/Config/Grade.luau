@@ -108,7 +108,7 @@ return table.freeze({
 			exposure = 0.5,
 		}),
 	}),
-	bloomSize = 28,
-	bloomThreshold = 0.9,
+	bloomSize = 12,
+	bloomThreshold = 0.95,
 	sunRaysSpread = 0.7,
 })

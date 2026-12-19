@@ -2,7 +2,7 @@
 
 SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular stages: race for apples, chase or flee in a game of tag, and dodge a bullet hell on a crumbling stage. Each match lasts six one-minute rounds, from dusk to midnight, and fits within ten minutes. It is a 1v1 game; a future 3v3 could be added later.
 
-![Round two at 7 PM: Lust on OBBY. The Satisfied player keeps away from the Lovestruck practice bot among the jungle gym walls.](docs/m2-playtest.png)
+![Round one at 6 PM: Lust on OBBY. The Satisfied player, holding the Stop Sign, keeps away from the Lovestruck practice bot behind the oxblood-brick walls.](docs/m4b/readme-hero-obby.jpg)
 
 **Milestone 2 is playable in Studio.** All six games, three stages, loser-picks, Demon Time variants, grandfather-clock cutscenes, the Sloth result screen, forfeit and AFK handling. A full solo match against the practice bot took 417 seconds. The duel still needs a two-client playtest.
 
@@ -11,7 +11,7 @@ SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular
 ## How to play
 
 1. Open **Loadout** in Dusk Plaza. Pick one movement style and one weapon for your own avatar. You start with Caveman and Stop Sign.
-2. Stand on the **gold pad** for practice or have both players stand on the **mint pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
+2. Stand on the **gold pad** for practice or have both players stand on the **pale pad** for a duel. Hold the pad for 1.5 seconds. Only one match runs at a time.
 3. Round one is a random game. A short grandfather-clock cutscene and title card open every round; the 60-second timer starts after it.
 4. The loser of each round picks the next game. Games can be played more than once; a player just can’t pick the same game as their own last pick, so after Player A picks Greed, Player B can pick Greed next. A drawn round or a bot loser gets a server pick. Rounds four to six are **Demon Time** and play each picked game’s Demon variant.
 5. The player with more round wins takes the match. A match drawn after six rounds goes to **Sloth**: least distance, fewest swings and fewest rolls, best two of three. Only Sloth brings the midnight cutscene.
@@ -25,9 +25,9 @@ SlothPVP is a **1v1 knockback game for Roblox**. Six Sin games on three circular
 
 | Dusk Plaza | The centre trap |
 | --- | --- |
-| ![Mint duel pad on the left and gold practice pad on the right in Dusk Plaza](docs/m1-lobby.jpg) | ![The centre trap flashes red as the warning appears above the arena](docs/m1-trap.jpg) |
+| ![Dusk Plaza: the pale duel pad on the left, the gold practice pad on the right, and the IGNORANCE and HUBRIS portals behind](docs/m4b/readme-lobby.jpg) | ![The dinner-plate trap door flashes as CENTRE OPENING appears, in the ARENA banquet hall at 7 PM](docs/m4b/readme-trap.jpg) |
 
-*These two screenshots show earlier local playtests. The palette and props are placeholders while the art direction is undecided.*
+*Screenshots from a Studio playtest of the current build, at 1080p and high graphics quality.*
 
 The sky, clock, title cards and stage accents progress from yellow (DUSK) through orange, deep orange, red (DEMON TIME), deep red and crimson. Only a Sloth result brings MIDNIGHT, with black text and a crimson aura. The HUD shows status chips for roles, auras, debuffs with seconds left, fat stage and Pride’s no-sprint handicap, for you and your opponent.
 

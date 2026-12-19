@@ -105,7 +105,7 @@
       },
       "Bloom": {
         "$className": "BloomEffect",
-        "$properties": { "Intensity": 0.45, "Size": 28, "Threshold": 0.9 }
+        "$properties": { "Intensity": 0.45, "Size": 12, "Threshold": 0.95 }
       },
       "Grade": {
         "$className": "ColorCorrectionEffect"
