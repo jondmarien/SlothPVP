@@ -1,0 +1,72 @@
+# Importing the M4B models
+
+Everything here was built and exported in the cloud with Blender 5.3.1. The game runs without any of it: each prop keeps its simple parts until its mesh is imported. Importing uploads the meshes and textures to Roblox, so it is Jon's step.
+
+| Set | Files | Goes to |
+| --- | --- | --- |
+| Style hats, gear, boots | `assets/source/styles/*.fbx` (18) | `assets/models/StyleMeshes/` |
+| Greed apple, Wrath bolts | `assets/source/modes/*.fbx` (4) | `assets/models/ModeMeshes/` |
+| ARENA and lobby dressing (optional) | `assets/source/props/*.fbx` (4) | `assets/models/StageMeshes/` |
+| Hero mesh PBR maps | `assets/source/hero/textures/` | see [Hero meshes](#hero-meshes) |
+
+Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](models/style-boots.jpg), [worn](models/style-fit.jpg), [modes](models/modes.jpg), [large props](models/props-large.jpg), [small props](models/props-small.jpg), [hero maps on stand-in shapes](models/hero-pbr-standins.jpg).
+
+## Import a set
+
+1. Save a Studio version first, and stop any playtest.
+2. **File → Import**, then select every `.fbx` in one folder. They all go into the import queue.
+3. Leave the scale at its default. Hat width should read about 1.7 to 1.9 studs. Click **Import**.
+4. In Explorer, check each model:
+   - Keep the **MeshPart names** exactly as imported (`Wizard_Hat`, `Apple_BodyArmed`, …). The game finds meshes by name.
+   - Each MeshPart should have a **SurfaceAppearance** with Color, Normal, Roughness and Metalness set. The FBX files embed all four. If one is missing, add a SurfaceAppearance and set the maps from the `textures` folder next to the FBX (`<Mesh>_Color.png` and so on).
+   - For the meshes with an `_Emissive.png` (armed apple, Shocked bolt, Astronaut hat and pack, sconce embers), also set the SurfaceAppearance's emissive mask. Start **EmissiveStrength** at 1 and tune it against the bloom.
+5. Right-click each model, **Save to File**, `.rbxm`, into the matching folder in `assets/models/`. One file per model matches the other folders; a single file holding the whole set also works.
+6. Commit the `.rbxm` files, let Rojo sync, and press Play.
+
+Pivot and scale do not need fixing. The game places every mesh from `src/shared/Config/MeshManifest.luau`. If a mesh comes in rotated, the game warns in Output, names it, and keeps the simple parts.
+
+**Check the facing.** Hats and boots should face the way the avatar faces. A mesh turned exactly 180° has the same size, so the warning cannot catch it. If they are backwards, change the import's forward direction and import again.
+
+## Hero meshes
+
+The hero geometry is locked and only exists as Roblox mesh ids, which the cloud cannot download. The maps are painted from each mesh's known size, and a script puts matching UVs on your own Blender source.
+
+For each of `IgnorancePortalFrame`, `HUBRISPortalFrame`, `DinnerPlateTrapDoor` and `ArenaChandelier`:
+
+```powershell
+blender --background --python tools/hero_pbr.py -- --apply E:\path\to\IgnorancePortalFrame.blend
+```
+
+- The Blender objects must have the same names as the MeshParts, for example `DinnerPlateTrapDoor` and `DinnerPlateTrapDoor_Gold`.
+- It stops if a size does not match the locked mesh, and it never moves a vertex.
+- The result is `assets/source/hero/<file>.fbx`. Import it, then save the model over its `.rbxm` in `assets/models/HeroMeshes/`.
+
+The real frames have detail the stand-ins lack, so look at the portal joints and the plate's garland (radius 23 to 29) before keeping them.
+
+## Rebuild the models
+
+```powershell
+blender --background --python tools/build_styles.py
+blender --background --python tools/build_modes.py
+blender --background --python tools/build_props.py
+blender --background --python tools/preview_fit.py
+python -I tools/mesh_manifest.py
+```
+
+Add `-- --only Wizard_Hat` to build one model, or `-- --check` to only validate geometry. Run `mesh_manifest.py` after any shape change and import that model again.
+
+## Animations
+
+The pose layer needs no uploads. To make official AnimationIds later, paste `tools/export_poses.luau` into the Command Bar. It writes 32 KeyframeSequences to `ServerStorage.SlothPoses` and uploads nothing; publish the ones you want from the Animation Editor.
+
+## Check in Studio
+
+None of this could be seen running from the cloud.
+
+- [ ] **Prediction.** Under Server Authority, compare a playtest with `workspace:SetAttribute("PoseLayer", false)` and then `true`. Roblox's guide has each client write joint offsets itself, but does not say whether that can cause corrections on your own character. If you see rubber-banding only with it on, set `enabled = false` in `Config/Poses.luau`.
+- [ ] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
+- [ ] R15 avatars with Avatar Joint Upgrade on (arms may be held back by joint limits) and off.
+- [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
+- [ ] Particle looks and brightness at 6 PM, 9 PM and 11 PM, on a phone at low quality.
+- [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first.
+- [ ] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.

@@ -117,15 +117,19 @@ selene src
 stylua --check src
 rojo build tests.project.json -o M2-Tests.rbxl
 git diff --check
+lune run tools/run_checks
 ```
 
-Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule checks passed` and `M1 simulation checks passed: 6 styles, 6 weapons` in Output. The test project runs separately from the game.
+The last line is optional and needs [Lune](https://lune-org.github.io/docs). It runs the presentation checks without Studio, and drives the props, effects and pose code through simulated play.
+
+Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule checks passed`, `M1 simulation checks passed: 6 styles, 6 weapons` and `Presentation checks passed` in Output. The test project runs separately from the game.
 
 | Check | Result |
 | --- | --- |
 | Rojo, Selene, StyLua and Git | Game and test builds passed. No lint, formatting or whitespace issues. |
 | Match rules | Passed: pairings, Demon Time, random round one, loser-picks (games repeat; no player repeats their own last pick), forfeit lock and unlock, AFK outcomes, Sloth, clock and title cards, Lust timers, fat stages, Wrath and Pride scoring, ROYALE cadence. |
 | Simulation checks | Passed for all six styles and six weapons, plus the M2 modifiers: fat speed and hitbox, Oil, Pride cap, Enraged regen, Spiteful cooldown, Shocked and Glue. |
+| Presentation (headless) | Passed: pose timing and maths, effect limits, mesh tables, Style and weapon equipping, stages, Greed and Wrath props, client effects for all 36 loadouts. Not yet seen in Studio; see the [checklist](docs/m4b/import-guide.md#check-in-studio). |
 | Solo practice | Six rounds covered all six games and all three stages, with one pick screen and Demon Time; 417.4 s from start to result. Stages, bot, apples, bolts and effects were removed afterwards. |
 | Devices | Pick and result screens checked on a simulated iPhone 17 Pro in landscape (buttons 44 px) and Xbox (gamepad selection). |
 | Two-client duel, physical touch, live forfeit and AFK, High-Fidelity | Still to test |
@@ -142,6 +146,10 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | [src/shared/MatchRules.luau](src/shared/MatchRules.luau) | Pure match rules: picks, Demon Time, forfeit, AFK, Sloth, clock and mode scoring |
 | [src/shared/Config/WeaponMeshes.luau](src/shared/Config/WeaponMeshes.luau) | How each weapon mesh is held: grip point, turn, and the two hand grips for the Hose |
 | [src/shared/Config/Grade.luau](src/shared/Config/Grade.luau) | Per-hour lighting grade: outdoor fill, sun tint, exposure, contrast, bloom and sun rays |
+| [src/shared/Config/Poses.luau](src/shared/Config/Poses.luau) | Procedural animation: weapon key poses, Style stances, body motion. `workspace:SetAttribute("PoseLayer", false)` turns it off live |
+| [src/shared/Config/Vfx.luau](src/shared/Config/Vfx.luau) | Every particle look, trail and arc, using Theme colours and textures that ship with the engine |
+| [src/client/Vfx](src/client/Vfx) | Weapon, Style, and mode and stage effects |
+| [assets/source](assets/source) | Blender exports (FBX) and PBR maps, built by `tools/build_*.py`. [Import guide](docs/m4b/import-guide.md) |
 | [assets/models](assets/models) | Hero and weapon mesh models (`.rbxm`) that Rojo syncs into ServerStorage |
 | [src/server](src/server) | Match loop, stage registry and the three stage builders, picks and forfeit, fighters, equipment, hit detection, bot |
 | [src/server/Modes](src/server/Modes) | The six Sin games behind one [interface](src/server/Modes/ModeInterface.luau) |
@@ -177,7 +185,10 @@ Francis’s tone: a serious, sinister world against cute, innocent fighters and 
 | Typography | Gothic display (Grenze Gotisch) for title cards; serif (Merriweather) everywhere else. Set as `FontFace` in Theme | Locked. Phone legibility of the serif is still to check |
 | Color ramp | 6 PM → 12 AM title-card colors split from per-hour sky gradients. Bright crimson is kept for the Midnight aura; mint is kept for protective states | Proposed, not locked |
 | Sky | One gradient skybox per hour, swapped by the client each round | See below |
-| ROYALE, VFX and animation, grandfather-clock art, rendering style, Style hats and shoes | Unchanged | Open |
+| Style hats, gear and boots | Six sets modelled with PBR maps ([worn preview](docs/m4b/models/style-fit.jpg)); simple parts until they are imported | Draft, waiting for import |
+| Greed apple and Wrath bolts | Modelled: crimson apple that turns gold when it can be picked up; oil drop, glue bottle and lightning bolts. Simple parts until imported | Draft, waiting for import |
+| VFX and animation | Weapon arcs at true reach, hit flashes, Style trails, debuff auras, trap door and lava effects, and procedural poses for swings and movement | Draft, needs a Studio pass |
+| ROYALE, grandfather-clock art | Unchanged | Open |
 
 Set dressing never affects play: decorative parts have collision, queries and touches turned off, and reskinned collidable parts keep their original physical properties.
 
@@ -216,7 +227,7 @@ The first checked list is `docs/art-direction/asset-list-m4a.md`, covering the l
 
 **Updating a mesh.** Rojo only copies the `.rbxm` files in `assets/models/` into Studio; it never writes Studio changes back. After a Reimport or any mesh or material edit in Studio, export the updated model back over its file in `assets/models/HeroMeshes` or `assets/models/WeaponMeshes` and commit it. Otherwise the next sync puts the old mesh back.
 
-Open items stay open: the rendering style, ROYALE, VFX, grandfather-clock art, and the provisional Style hats and shoes.
+Open items stay open: ROYALE and the grandfather-clock art. The Style meshes, mode props, VFX and poses are drafts until Jon has imported and seen them in Studio.
 
 ## Roadmap
 
