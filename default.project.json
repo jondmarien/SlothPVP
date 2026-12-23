@@ -65,6 +65,15 @@
       },
       "WeaponMeshes": {
         "$path": "assets/models/WeaponMeshes"
+      },
+      "StyleMeshes": {
+        "$path": "assets/models/StyleMeshes"
+      },
+      "ModeMeshes": {
+        "$path": "assets/models/ModeMeshes"
+      },
+      "StageMeshes": {
+        "$path": "assets/models/StageMeshes"
       }
     },
     "StarterPlayer": {

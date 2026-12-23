@@ -1,8 +1,50 @@
 --!strict
 local Config = require(game.ReplicatedStorage.SlothModules).Config
-local C, Holds = Config.Theme, Config.WeaponMeshes
+local Props = require(script.Parent.Props)
+local C, Holds, Wear, Manifest = Config.Theme, Config.WeaponMeshes, Config.StyleMeshes, Config.MeshManifest
 local meshes = game:GetService("ServerStorage"):WaitForChild("WeaponMeshes")
 local v = Vector3.new
+local HEAD = 1.2 -- the head width the hats are modelled for
+-- Puts one Style mesh on the avatar (Config/StyleMeshes). False when it is not imported yet or the rig has no such limb.
+local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])): boolean
+	local limb = character:FindFirstChild(item.limb) :: BasePart?
+	local mesh = limb and Props.mesh("StyleMeshes", item.mesh)
+	if not limb or not mesh then
+		return false
+	end
+	local size = limb.Size
+	local k = Vector3.one
+	local at = item.offset or CFrame.identity
+	if item.fit == "foot" then
+		-- Boots stretch to the foot's own width and length; their sole meets its underside.
+		k = v(math.clamp(size.X, 0.6, 1.4), math.clamp(size.X, 0.7, 1.15), math.clamp(size.Z, 0.6, 1.6))
+		at = CFrame.new(0, -size.Y / 2, 0)
+	elseif item.fit == "ground" then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		at = CFrame.new(0, -size.Y / 2 - (if humanoid then humanoid.HipHeight else 2), 0) * at
+	else
+		k *= math.clamp(size.X / (if item.fit == "head" then HEAD else item.width or size.X), 0.75, 1.3)
+		local hook = item.at and limb:FindFirstChild(item.at) :: Attachment?
+		-- Position only: some avatars turn these attachments.
+		at = CFrame.new(if hook then hook.Position else v(0, size.Y / 2, 0))
+	end
+	local entry = Manifest[item.mesh]
+	mesh.Size = entry.size * k
+	mesh.CFrame = limb.CFrame * at * CFrame.new(entry.center * k)
+	mesh.Parent = kit
+	if item.spins then
+		-- A plain mechanical joint (not an avatar joint), so clients can roll the wheel through Transform.
+		local axle = Instance.new("Motor6D")
+		axle.Name = "StyleSpin"
+		axle.C0 = limb.CFrame:ToObjectSpace(mesh.CFrame)
+		axle.Part0 = limb
+		axle.Part1 = mesh
+		axle.Parent = mesh
+	else
+		Props.weld(limb, mesh)
+	end
+	return true
+end
 local function equip(character: Model, style: string, weapon: string)
 	local old = character:FindFirstChild("Kit")
 	if old then
@@ -41,37 +83,57 @@ local function equip(character: Model, style: string, weapon: string)
 		return p
 	end
 	local ball, disc = Enum.PartType.Ball, Enum.PartType.Cylinder
-	if style == "Unicycle" then
-		piece(root, style, v(0.45, 2, 2), v(0, -2, 0.15), tint, disc)
-		piece(root, "Hub", v(0.55, 0.75, 0.75), v(0, -2, 0.15), C.ink, disc)
-	elseif style == "Hedgehog" then
-		for i = -2, 2 do
-			piece(root, style, v(0.44, 0.44, 1.6), v(i * 0.37, 0.72, 1), tint, nil, CFrame.Angles(-0.55, i * 0.26, 0))
+	-- Simple props that stand in until the Style's meshes are imported.
+	local function stand()
+		if style == "Unicycle" then
+			piece(root, style, v(0.45, 2, 2), v(0, -2, 0.15), tint, disc)
+			piece(root, "Hub", v(0.55, 0.75, 0.75), v(0, -2, 0.15), C.ink, disc)
+		elseif style == "Hedgehog" then
+			for i = -2, 2 do
+				piece(
+					root,
+					style,
+					v(0.44, 0.44, 1.6),
+					v(i * 0.37, 0.72, 1),
+					tint,
+					nil,
+					CFrame.Angles(-0.55, i * 0.26, 0)
+				)
+			end
+		elseif style == "Astronaut" then
+			for _, i in { -1, 1 } do
+				piece(root, style, v(1.95, 0.76, 0.76), v(i * 0.48, 0, 1), tint, disc, CFrame.Angles(0, 0, math.pi / 2))
+			end
+		elseif style == "Wizard" then
+			-- A stepped cone seated on the head itself: the brim sits just below its top, so it never floats.
+			local head = (character:FindFirstChild("Head") or root) :: BasePart
+			local hook = head:FindFirstChild("HatAttachment") :: Attachment?
+			local top = if hook then hook.Position else v(0, head.Size.Y / 2, 0)
+			local k = math.clamp(head.Size.X / HEAD, 0.75, 1.3)
+			local flat = CFrame.Angles(0, 0, math.pi / 2)
+			piece(head, style, v(0.12, 1.86, 1.86) * k, top - Vector3.yAxis * 0.24 * k, tint, disc, flat)
+			piece(head, "Band", v(0.16, 1.3, 1.3) * k, top - Vector3.yAxis * 0.12 * k, C.gold, disc, flat)
+			for i = 0, 6 do
+				local wide = 1.24 - i * 0.18
+				local up = top + v(0, 0.05 + i * 0.2, i * i * 0.012) * k
+				piece(head, style, v(0.22, wide, wide) * k, up, tint, disc, flat)
+			end
+		elseif style == "Zombie" then
+			for i = 1, 3 do
+				piece(root, style, v(0.3, 1, 0.35), v(-1 + i * 0.42, 1.35, 1), tint, nil, CFrame.Angles(0.7, 0, 0.5))
+			end
+		else
+			for _, i in { -1, 1 } do
+				piece(root, style, v(1.1, 0.8, 1.35), v(i * 1.24, 0.64, 0), tint, ball)
+			end
 		end
-	elseif style == "Astronaut" then
-		for _, i in { -1, 1 } do
-			piece(root, style, v(1.95, 0.76, 0.76), v(i * 0.48, 0, 1), tint, disc, CFrame.Angles(0, 0, math.pi / 2))
-		end
-	elseif style == "Wizard" then
-		for i = 0, 4 do
-			piece(
-				root,
-				style,
-				v(0.28, if i == 0 then 3 else 2 - i * 0.38, if i == 0 then 3 else 2 - i * 0.38),
-				v(0, 2.45 + i * 0.27, 0),
-				tint,
-				disc,
-				CFrame.Angles(0, 0, math.pi / 2)
-			)
-		end
-	elseif style == "Zombie" then
-		for i = 1, 3 do
-			piece(root, style, v(0.3, 1, 0.35), v(-1 + i * 0.42, 1.35, 1), tint, nil, CFrame.Angles(0.7, 0, 0.5))
-		end
-	else
-		for _, i in { -1, 1 } do
-			piece(root, style, v(1.1, 0.8, 1.35), v(i * 1.24, 0.64, 0), tint, ball)
-		end
+	end
+	local worn = false
+	for _, item in Wear[style] or {} do
+		worn = wear(character, kit, item) or worn
+	end
+	if not worn then
+		stand()
 	end
 	-- The weapon mesh (assets/models/WeaponMeshes), held in the usual Roblox tool pose: arm raised in front, the
 	-- weapon in the fist at the hand's grip attachment. A two-hander rides on the root at chest height instead and
@@ -98,12 +160,24 @@ local function equip(character: Model, style: string, weapon: string)
 		elseif fist then fist.WorldCFrame
 		else hand.CFrame
 	mesh:PivotTo(seat * hold.turn * CFrame.new(-hold.grip))
+	local carrier: BasePart? = nil
 	for _, p in mesh:GetDescendants() do
 		if p:IsA("BasePart") then
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = mount
-			w.Part1 = p
-			w.Parent = p
+			if not twoHanded then
+				Props.weld(mount, p)
+			elseif carrier then
+				Props.weld(carrier, p)
+			else
+				-- The two-hander hangs on one mechanical joint (not an avatar joint), so clients can animate its kick
+				-- through Transform; the fists follow through their IK targets on the grips.
+				carrier = p
+				local joint = Instance.new("Motor6D")
+				joint.Name = "WeaponMount"
+				joint.C0 = mount.CFrame:ToObjectSpace(p.CFrame)
+				joint.Part0 = mount
+				joint.Part1 = p
+				joint.Parent = p
+			end
 		end
 	end
 	mesh.Parent = kit

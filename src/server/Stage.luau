@@ -3,6 +3,7 @@
 -- the active round's stage in Workspace, resets it between rounds and destroys all of them at match end.
 local shared = require(game.ReplicatedStorage.SlothModules).Config
 local Types = require(script.Parent.Modes.ModeInterface)
+local Props = require(script.Parent.Props)
 local T, C = shared.Tuning, shared.Theme
 local A = T.Arena
 local function model(name: string, parent: Instance?)
@@ -18,6 +19,15 @@ local function hero(name: string, parent: Instance, cf: CFrame): Model
 	local m = (heroMeshes:WaitForChild(name) :: Model):Clone()
 	m:PivotTo(cf)
 	m.Parent = parent
+	return m
+end
+-- An optional dressing model (assets/models/StageMeshes) with its origin at `cf`; nil until it is imported.
+local function prop(name: string, parent: Instance, cf: CFrame): Model?
+	local m = Props.model("StageMeshes", name)
+	if m then
+		Props.move(m, cf)
+		m.Parent = parent
+	end
 	return m
 end
 local function block(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, glow: boolean?): Part
@@ -220,6 +230,19 @@ local function portal(
 		)
 	)
 	sign(plate, name, L.sign)
+	-- Ember sconces on the face of each pillar, once their mesh is imported.
+	for side = -1, 1, 2 do
+		local x = side * (width + depth) / 2
+		local sconce = prop("PortalSconce", m, at * CFrame.new(x, height * 0.45, -(depth / 2 + 0.1)))
+		local embers = sconce and sconce:FindFirstChild("PortalSconce_Embers")
+		if embers then
+			local light = Instance.new("PointLight")
+			light.Color = L.lamp
+			light.Range = 12
+			light.Brightness = 1.2
+			light.Parent = embers
+		end
+	end
 	return m
 end
 local toPlaza = Vector3.new(0, 0, 10)
@@ -314,6 +337,7 @@ local kit: Types.StageKit = {
 	disk = disk,
 	plank = plank,
 	hero = hero,
+	prop = prop,
 	pose = pose,
 	dress = dress,
 	decor = decor,

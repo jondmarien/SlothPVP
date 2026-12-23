@@ -41,6 +41,8 @@ export type StageKit = {
 	) -> Part,
 	-- A copy of a hero mesh model from ServerStorage.HeroMeshes, its pivot placed at `cf`.
 	hero: (name: string, parent: Instance, cf: CFrame) -> Model,
+	-- An optional dressing model from ServerStorage.StageMeshes at `cf`, or nil while it is not imported.
+	prop: (name: string, parent: Instance, cf: CFrame) -> Model?,
 	-- A pose `distance` from the centre in direction `dir`, at spawn height, facing the centre.
 	pose: (dir: Vector3, distance: number) -> CFrame,
 	-- Sets a Theme material while keeping SmoothPlastic physics, so a reskin never changes movement feel.

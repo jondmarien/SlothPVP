@@ -10,6 +10,10 @@ local Shared = {
 	HeroMeshes = require(script.Config.HeroMeshes),
 	WeaponMeshes = require(script.Config.WeaponMeshes),
 	Grade = require(script.Config.Grade),
+	StyleMeshes = require(script.Config.StyleMeshes),
+	MeshManifest = require(script.Config.MeshManifest),
+	Poses = require(script.Config.Poses),
+	Vfx = require(script.Config.Vfx),
 }
 
 return Shared

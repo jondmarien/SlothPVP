@@ -54,6 +54,7 @@ function Arena.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Stag
 			kit.dress(kit.block(arena, "Monolith", Vector3.new(5, 38, 5), base, palette.column), palette.columnMaterial)
 			local top = base * CFrame.new(0, 19, 0)
 			kit.decor(kit.dress(kit.block(arena, "Capital", Vector3.new(6.4, 1.2, 6.4), top, palette.inlay), metal))
+			kit.prop("ArenaCandelabra", arena, top * CFrame.new(0, 0.6, 0))
 			for x = -2, 2, 2 do
 				local h = if x == 0 then 3 else 2.2
 				kit.decor(
@@ -78,12 +79,20 @@ function Arena.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Stag
 			end
 			-- Crimson drape and gilded valance between this column and the next.
 			local between = ring(i + 2)
-			kit.decor(
-				kit.dress(
-					kit.block(arena, "Drape", Vector3.new(26, 34, 0.6), between * CFrame.new(0, -4, 92), palette.drape),
-					Enum.Material.Fabric
+			if not kit.prop("ArenaDrape", arena, between * CFrame.new(0, -21, 92)) then
+				kit.decor(
+					kit.dress(
+						kit.block(
+							arena,
+							"Drape",
+							Vector3.new(26, 34, 0.6),
+							between * CFrame.new(0, -4, 92),
+							palette.drape
+						),
+						Enum.Material.Fabric
+					)
 				)
-			)
+			end
 			kit.decor(
 				kit.dress(
 					kit.block(
@@ -98,19 +107,21 @@ function Arena.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Stag
 			)
 			-- Long banquet table on the sunken hall floor below the dais.
 			local tableAt = between * CFrame.new(0, -22.7, 74)
-			kit.decor(kit.block(arena, "Table", Vector3.new(22, 2.6, 5), tableAt, palette.table))
-			kit.decor(
-				kit.dress(
-					kit.block(
-						arena,
-						"Cloth",
-						Vector3.new(22.6, 0.3, 5.6),
-						tableAt * CFrame.new(0, 1.4, 0),
-						palette.cloth
-					),
-					Enum.Material.Fabric
+			if not kit.prop("BanquetTable", arena, between * CFrame.new(0, -24, 74)) then
+				kit.decor(kit.block(arena, "Table", Vector3.new(22, 2.6, 5), tableAt, palette.table))
+				kit.decor(
+					kit.dress(
+						kit.block(
+							arena,
+							"Cloth",
+							Vector3.new(22.6, 0.3, 5.6),
+							tableAt * CFrame.new(0, 1.4, 0),
+							palette.cloth
+						),
+						Enum.Material.Fabric
+					)
 				)
-			)
+			end
 			for x = -8, 8, 8 do
 				kit.decor(
 					kit.block(
