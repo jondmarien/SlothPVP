@@ -121,8 +121,8 @@ function WeaponFx.swing(root: BasePart, id: string)
 			end
 		end
 		local a = math.min((elapsed - startup) / V.arcSeconds, 1)
-		local out = PoseMath.easeOut(a)
-		arc.place(origin :: CFrame, reach * (0.45 + 0.55 * out), angle, 1 - a)
+		-- Full reach at once, because that is what the server checks.
+		arc.place(origin :: CFrame, reach, angle, 1 - a)
 		if rings and wave and weapon.lingerSeconds then
 			-- The Cymbals' lingering soundwave, at the same radius the server is checking.
 			local w = math.clamp((elapsed - startup) / weapon.lingerSeconds, 0, 1)

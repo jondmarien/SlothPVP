@@ -127,7 +127,7 @@ local function poolFor(name: string): Pool
 	pools[name] = made
 	return made
 end
-local LOUD = { Flash = true, Ring = true }
+local LOUD = { Flash = true, Ring = true, JumpRing = true }
 function Kit.burst(name: string, cf: CFrame, amount: number?)
 	if not Kit.near(cf.Position) or (LOUD[name] and Kit.calm()) then
 		return

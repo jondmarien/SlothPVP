@@ -693,6 +693,34 @@ do
 	end
 	assert(moved > 0.5, "the fist moves in a swing")
 	assert(emitted > 500, "effects emit")
+	-- The strike arc sits at the full reach from the instant the server checks the hit, for every weapon.
+	for id, weapon in S.Weapons do
+		root:SetAttribute("Weapon", id)
+		root:SetAttribute("SwingAt", clock)
+		WeaponFx.swing(root, id)
+		local startup = weapon.windupSeconds or S.Tuning.Weapon.startup[weapon.weight]
+		frames(startup + 0.02)
+		local farthest = 0
+		for _, beam in world.SlothFx:GetDescendants() do
+			if beam:IsA("Beam") and beam.Attachment0 then
+				local at = beam.Attachment0.WorldCFrame.Position
+				farthest = math.max(farthest, (at - root.CFrame.Position).Magnitude)
+			end
+		end
+		local reach = S.Tuning.Weapon.reach[weapon.reach]
+		assert(math.abs(farthest - reach) < 0.05, `{id} strike arc shows {farthest} of {reach} studs`)
+		frames(1)
+		root:SetAttribute("SwingAt", 0)
+	end
+	-- Reduce Motion drops every flash and expanding ring.
+	services.GuiService.ReducedMotionEnabled = true
+	local quiet = emitted
+	local Kit = load(client.children.Vfx.children.Kit)
+	for _, name in { "Flash", "Ring", "JumpRing" } do
+		Kit.burst(name, root.CFrame)
+		assert(emitted == quiet, name .. " respects Reduce Motion")
+	end
+	services.GuiService.ReducedMotionEnabled = false
 	-- Jump and land.
 	local ground = root.Position
 	root.CFrame, root.Position = root.CFrame + V3.new(0, 12, 0), ground + V3.new(0, 12, 0)
