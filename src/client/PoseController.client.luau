@@ -1,0 +1,295 @@
+--!strict
+-- Procedural R15 animation, layered over whatever the Animator plays: weapon windups, swings and recoveries, Style
+-- stances, run lean, jump and landing, roll tuck and hit flinch. Data is in Config/Poses, maths in PoseMath.
+--
+-- How it layers, following Roblox's procedural animation guide for fixed simulation:
+--   1. PreAnimation, once a frame: springs and poses are worked out. Arms holding a weapon are driven by IKControl, which
+--      joint offsets cannot follow, so those move through IKControl.Offset, before the Animator solves it.
+--   2. BindToSimulation, after the Animator: the stored offsets are multiplied onto each joint's Transform. It only
+--      reads what step 1 stored, so a rollback that replays the step cannot advance anything twice.
+-- Works on AnimationConstraint joints (R15 since the Avatar Joint Upgrade) and on older Motor6D rigs. Purely visual: the
+-- server never sees these offsets, and hits are checked against its own rig.
+local Run = game:GetService("RunService")
+local Modules = require(game.ReplicatedStorage.SlothModules)
+local FighterState = require(script.Parent.FighterState)
+local PoseMath = Modules.PoseMath
+local S = Modules.Config
+local P, T = S.Poses, S.Tuning
+local B = P.body
+
+-- Either joint class: both have a CFrame `Transform`, which is all this uses.
+type Joint = any
+type Spring = { x: number, v: number }
+type Rig = {
+	joints: { [string]: Joint },
+	bases: { [string]: CFrame }, -- each joint's frame in the limb above it
+	tips: { [string]: CFrame }, -- and in the limb it moves, inverted
+	scanned: number,
+	offsets: { [string]: CFrame },
+	under: { [string]: CFrame }, -- the Animator's pose beneath our last write
+	written: { [string]: CFrame },
+	kit: Instance?,
+	hold: IKControl?,
+	mount: Motor6D?,
+	mountBase: CFrame,
+	mountOffset: CFrame,
+	wheel: Motor6D?,
+	wheelAngle: number,
+	right: boolean, -- IK owns this arm
+	left: boolean,
+	lean: Spring,
+	bank: Spring,
+	dip: Spring,
+	pitch: Spring,
+	roll: Spring,
+	air: Spring,
+	tuck: Spring,
+	hitAt: number,
+}
+local rigs: { [Model]: Rig } = {}
+
+local function spring(): Spring
+	return { x = 0, v = 0 }
+end
+local function settle(s: Spring, target: number, hz: number, damping: number, dt: number): number
+	s.x, s.v = PoseMath.spring(s.x, s.v, target, hz, damping, dt)
+	return s.x
+end
+
+-- Finds the rig's joints by the limb each one moves. Rescanned once a second and on every new kit, which also covers
+-- limbs that stream in late and avatars whose joints are rebuilt.
+local function scan(model: Model, hum: Humanoid, rig: Rig)
+	table.clear(rig.joints)
+	table.clear(rig.bases)
+	table.clear(rig.tips)
+	for _, d in model:GetDescendants() do
+		if d:IsA("AnimationConstraint") then
+			local a0, a1 = d.Attachment0, d.Attachment1
+			if a0 and a1 and a1.Parent then
+				rig.joints[a1.Parent.Name] = d
+				rig.bases[a1.Parent.Name] = a0.CFrame
+				rig.tips[a1.Parent.Name] = a1.CFrame:Inverse()
+			end
+		elseif d:IsA("Motor6D") and d.Part1 and d.Name ~= "WeaponMount" and d.Name ~= "StyleSpin" then
+			local limb = (d.Part1 :: BasePart).Name
+			if not rig.joints[limb] then
+				rig.joints[limb] = d
+				rig.bases[limb] = d.C0
+				rig.tips[limb] = d.C1:Inverse()
+			end
+		end
+	end
+	local kit = model:FindFirstChild("Kit")
+	rig.kit = kit
+	rig.mount = kit and kit:FindFirstChild("WeaponMount", true) :: Motor6D?
+	rig.mountBase = if rig.mount then rig.mount.C0 else CFrame.identity
+	rig.wheel = kit and kit:FindFirstChild("StyleSpin", true) :: Motor6D?
+	local right, left = hum:FindFirstChild("KitIKRight"), hum:FindFirstChild("KitIKLeft")
+	rig.right, rig.left = right ~= nil, left ~= nil
+	-- With two hands on it the weapon moves by its mount, and both fists follow.
+	rig.hold = if rig.mount then nil else right :: IKControl?
+end
+
+local function create(): Rig
+	return {
+		joints = {},
+		bases = {},
+		tips = {},
+		scanned = -math.huge,
+		offsets = {},
+		under = {},
+		written = {},
+		kit = nil,
+		hold = nil,
+		mount = nil,
+		mountBase = CFrame.identity,
+		mountOffset = CFrame.identity,
+		wheel = nil,
+		wheelAngle = 0,
+		right = false,
+		left = false,
+		lean = spring(),
+		bank = spring(),
+		dip = spring(),
+		pitch = spring(),
+		roll = spring(),
+		air = spring(),
+		tuck = spring(),
+		hitAt = 0,
+	}
+end
+
+local RIGHT_ARM = { "RightUpperArm", "RightLowerArm", "RightHand" }
+local LEFT_ARM = { "LeftUpperArm", "LeftLowerArm", "LeftHand" }
+local function clear(joints: { [string]: CFrame }, limbs: { string })
+	for _, limb in limbs do
+		joints[limb] = nil :: any
+	end
+end
+
+local function enabled(): boolean
+	local override = workspace:GetAttribute(P.attribute)
+	return if typeof(override) == "boolean" then override else P.enabled
+end
+
+local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
+	local root = s.root
+	local joints: { [string]: CFrame } = {}
+	local hand, mount = CFrame.identity, CFrame.identity
+	local rolling = s.playing and now < (root:GetAttribute("RollUntil") or 0)
+	local run = math.clamp(s.speed / B.runSpeed, 0, 1)
+
+	-- Style stance, breathing on its own rhythm.
+	local stance = P.stances[s.style]
+	if stance then
+		PoseMath.stack(joints, stance.idle, 1 - run)
+		PoseMath.stack(joints, stance.run, run)
+		local beat = 0.5 + 0.5 * math.sin(now * stance.bobHz * 2 * math.pi)
+		PoseMath.stack(joints, stance.bob, beat)
+	end
+
+	-- Lean into the run and bank into turns, split between hips and waist.
+	local forward = root.CFrame:VectorToObjectSpace(s.velocity)
+	local lean = settle(rig.lean, B.leanForward * math.clamp(-forward.Z / B.runSpeed, -0.6, 1), B.hz, B.damping, dt)
+	local bank = settle(rig.bank, B.leanTurn * run * math.clamp(s.turn / B.turnRate, -1, 1), B.hz, B.damping, dt)
+	local tilt = CFrame.Angles(math.rad(-lean / 2), 0, math.rad(bank / 2))
+
+	-- Air: stretch on the way up, reach for the ground on the way down.
+	local air = settle(rig.air, if s.grounded then 0 else 1, 4, 1, dt)
+	PoseMath.stack(joints, if s.velocity.Y > 0 then B.airborne else B.falling, air)
+
+	-- Landing: a loose spring kicked down by the fall speed.
+	if s.landed > 0 then
+		rig.dip.v += math.clamp(s.landed / B.landSpeed, 0, 1) * 2 * math.pi * B.landHz * 1.6
+	end
+	local dip = math.clamp(settle(rig.dip, 0, B.landHz, B.landDamping, dt), -0.25, 1)
+	PoseMath.stack(joints, B.crouch, math.max(dip, 0))
+
+	-- Roll tuck.
+	PoseMath.stack(joints, B.tuck, settle(rig.tuck, if rolling then 1 else 0, 7, 1, dt))
+
+	-- Hits throw the torso away from the push; the spring carries it back.
+	local hitAt = root:GetAttribute("HitAt") or 0
+	if hitAt > rig.hitAt and now - hitAt < 0.5 then
+		local push = root:GetAttribute("Push")
+		if typeof(push) == "Vector3" and push.Magnitude > 0.1 then
+			local dir = root.CFrame:VectorToObjectSpace(push.Unit)
+			local kick = math.rad(B.flinch) * 2 * math.pi * B.flinchHz * 1.5
+			rig.pitch.v += dir.Z * kick
+			rig.roll.v -= dir.X * kick
+		end
+	end
+	rig.hitAt = hitAt
+	local pitch = settle(rig.pitch, 0, B.flinchHz, B.flinchDamping, dt)
+	local sway = settle(rig.roll, 0, B.flinchHz, B.flinchDamping, dt)
+	local flinch = CFrame.Angles(pitch, 0, sway)
+
+	-- Weapon swing, on the server's own timing.
+	local weapon, swing = S.Weapons[s.weapon], P.swings[s.weapon]
+	local swingAt = root:GetAttribute("SwingAt") or 0
+	if s.playing and weapon and swing and swingAt > 0 then
+		local elapsed = now - swingAt
+		local startup = weapon.windupSeconds or T.Weapon.startup[weapon.weight]
+		local sample = PoseMath.sample(swing, elapsed, startup)
+		if sample then
+			PoseMath.stack(joints, sample.joints, 1)
+			hand = sample.hand or hand
+			mount = sample.mount or mount
+			if weapon.windupSeconds and elapsed < startup then
+				-- Pressure rattle, building through a long windup.
+				local k = B.shake * (elapsed / startup) ^ 2
+				local beat = now * B.shakeHz
+				mount *= CFrame.new(math.noise(beat, 1) * k, math.noise(beat, 2) * k, math.noise(beat, 3) * k)
+			end
+		end
+	end
+
+	joints.UpperTorso = tilt * flinch * (joints.UpperTorso or CFrame.identity)
+	joints.LowerTorso = CFrame.new(0, -B.landDrop * math.max(dip, 0), 0) * tilt
+	joints.Head = CFrame.Angles(pitch * 0.5, 0, sway * 0.5) * (joints.Head or CFrame.identity)
+	if rig.right then
+		clear(joints, RIGHT_ARM)
+	end
+	if rig.left then
+		clear(joints, LEFT_ARM)
+	end
+	rig.offsets = joints
+
+	if rig.hold and rig.hold.Parent then
+		rig.hold.Offset = hand
+	end
+	if rig.mount then
+		-- The Hose rides on the root, but the arms reach from the torso: carry it along with the hips' and waist's offsets
+		-- so the fists stay on their grips.
+		local hips, waist = rig.bases.LowerTorso, rig.bases.UpperTorso
+		local carry = CFrame.identity
+		if hips and waist then
+			local tip = rig.tips.LowerTorso
+			local turned = hips * joints.LowerTorso * tip * waist * joints.UpperTorso
+			carry = turned * (hips * tip * waist):Inverse()
+		end
+		rig.mountOffset = rig.mountBase:Inverse() * carry * mount * rig.mountBase
+	end
+	if rig.wheel then
+		local travel = s.velocity:Dot(root.CFrame.LookVector) * dt
+		rig.wheelAngle = (rig.wheelAngle - travel / P.wheelRadius) % (2 * math.pi)
+	end
+end
+
+Run.PreAnimation:Connect(function(dt)
+	FighterState.step(dt)
+	local states = FighterState.list()
+	for model in rigs do
+		if not states[model] then
+			rigs[model] = nil
+		end
+	end
+	local on = enabled()
+	local now = time()
+	for model, s in states do
+		local rig = rigs[model]
+		if not rig then
+			rig = create()
+			rigs[model] = rig
+		end
+		local clock = os.clock()
+		if clock - rig.scanned > 1 or rig.kit ~= model:FindFirstChild("Kit") then
+			rig.scanned = clock
+			scan(model, s.hum, rig)
+		end
+		if on then
+			pose(s, rig, now, dt)
+		elseif next(rig.offsets) then
+			rig.offsets = {}
+			rig.mountOffset = CFrame.identity
+			if rig.hold then
+				rig.hold.Offset = CFrame.identity
+			end
+		end
+	end
+end)
+
+-- After the simulation step (default priority 2000), so this frame's movement is already decided.
+Run:BindToSimulation(function()
+	for _, rig in rigs do
+		for limb, offset in rig.offsets do
+			local joint = rig.joints[limb]
+			if joint then
+				-- The Animator skips distant or throttled rigs, leaving what we wrote last time in the joint. Adding the offset
+				-- to that would make the pose drift, so remember the pose underneath and always layer onto it.
+				local current = joint.Transform
+				local last = rig.written[limb]
+				local under = if last and current:FuzzyEq(last, 1e-4) then rig.under[limb] else current
+				local layered = offset * under
+				joint.Transform = layered
+				rig.under[limb], rig.written[limb] = under, layered
+			end
+		end
+		if rig.mount then
+			rig.mount.Transform = rig.mountOffset
+		end
+		if rig.wheel then
+			rig.wheel.Transform = CFrame.Angles(rig.wheelAngle, 0, 0)
+		end
+	end
+end, Enum.StepFrequency.Hz60, 3000)

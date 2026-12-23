@@ -2,6 +2,7 @@
 local Tween = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local S = require(game.ReplicatedStorage.SlothModules).Config
+local ModeFx = require(script.Parent.Vfx.ModeFx)
 local C, M, G = S.Theme, S.Tuning.Match, S.Grade
 local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
 -- Post-processing the per-hour grade drives (declared in default.project.json; made here if missing).
@@ -63,6 +64,8 @@ local function roundPresentation(
 		ping(1.4)
 	end
 	lastTrap = trap
+	-- ROYALE reports its crumbling rings through the same field; only ARENA has a door.
+	ModeFx.trapDoor(if stage == "Arena" then trap else "CLOSED")
 	local midnight = phase == "Result" and sloth == true
 	local index = if midnight then M.rounds + 1 else math.clamp(round, 1, M.rounds)
 	if index == last and stage == lastStage then
