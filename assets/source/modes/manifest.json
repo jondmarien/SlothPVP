@@ -1,0 +1,167 @@
+{
+ "Apple_Body": {
+  "model": "Apple",
+  "tris": 2000,
+  "shells": 1,
+  "size": [
+   2.175,
+   1.91,
+   2.1809
+  ],
+  "center": [
+   0.0234,
+   0.025,
+   0.0
+  ]
+ },
+ "Apple_BodyArmed": {
+  "model": "Apple",
+  "tris": 2000,
+  "shells": 1,
+  "size": [
+   2.175,
+   1.91,
+   2.1809
+  ],
+  "center": [
+   0.0234,
+   0.025,
+   0.0
+  ]
+ },
+ "Apple_Stem": {
+  "model": "Apple",
+  "tris": 80,
+  "shells": 1,
+  "size": [
+   0.2907,
+   0.7562,
+   0.1849
+  ],
+  "center": [
+   0.0741,
+   0.9555,
+   -0.0175
+  ]
+ },
+ "Apple_Leaf": {
+  "model": "Apple",
+  "tris": 176,
+  "shells": 1,
+  "size": [
+   0.8518,
+   0.4338,
+   0.4775
+  ],
+  "center": [
+   0.5237,
+   1.2282,
+   0.0
+  ]
+ },
+ "OilBolt_Body": {
+  "model": "OilBolt",
+  "tris": 576,
+  "shells": 1,
+  "size": [
+   1.6436,
+   1.6374,
+   2.7
+  ],
+  "center": [
+   -0.0178,
+   -0.0216,
+   0.324
+  ]
+ },
+ "OilBolt_Drips": {
+  "model": "OilBolt",
+  "tris": 840,
+  "shells": 5,
+  "size": [
+   1.3205,
+   1.135,
+   1.1823
+  ],
+  "center": [
+   0.0347,
+   -0.0325,
+   1.1093
+  ]
+ },
+ "GlueBolt_Bottle": {
+  "model": "GlueBolt",
+  "tris": 392,
+  "shells": 1,
+  "size": [
+   1.32,
+   1.32,
+   1.67
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.215
+  ]
+ },
+ "GlueBolt_Cap": {
+  "model": "GlueBolt",
+  "tris": 336,
+  "shells": 1,
+  "size": [
+   0.8599,
+   0.861,
+   0.86
+  ],
+  "center": [
+   0.0,
+   -0.0105,
+   -1.03
+  ]
+ },
+ "GlueBolt_Goo": {
+  "model": "GlueBolt",
+  "tris": 976,
+  "shells": 7,
+  "size": [
+   1.4463,
+   1.422,
+   3.22
+  ],
+  "center": [
+   0.0533,
+   -0.0912,
+   0.04
+  ]
+ },
+ "ShockedBolt_Core": {
+  "model": "ShockedBolt",
+  "tris": 624,
+  "shells": 1,
+  "size": [
+   0.9419,
+   0.95,
+   0.9419
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "ShockedBolt_Arcs": {
+  "model": "ShockedBolt",
+  "tris": 72,
+  "shells": 3,
+  "size": [
+   1.7557,
+   1.6482,
+   2.25
+  ],
+  "center": [
+   -0.0323,
+   0.0709,
+   0.225
+  ]
+ }
+}

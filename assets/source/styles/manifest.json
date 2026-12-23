@@ -1,0 +1,272 @@
+{
+ "Unicycle_Hat": {
+  "model": "Unicycle_Hat",
+  "tris": 2528,
+  "shells": 10,
+  "size": [
+   1.72,
+   1.1,
+   1.569
+  ],
+  "center": [
+   0.0,
+   0.22,
+   -0.0038
+  ]
+ },
+ "Hedgehog_Hat": {
+  "model": "Hedgehog_Hat",
+  "tris": 3000,
+  "shells": 31,
+  "size": [
+   1.8631,
+   1.5533,
+   1.6882
+  ],
+  "center": [
+   0.0,
+   -0.2034,
+   0.2492
+  ]
+ },
+ "Astronaut_Hat": {
+  "model": "Astronaut_Hat",
+  "tris": 3232,
+  "shells": 8,
+  "size": [
+   1.79,
+   2.0848,
+   1.667
+  ],
+  "center": [
+   0.0,
+   -0.4074,
+   0.0165
+  ]
+ },
+ "Wizard_Hat": {
+  "model": "Wizard_Hat",
+  "tris": 2896,
+  "shells": 13,
+  "size": [
+   1.81,
+   1.7829,
+   1.81
+  ],
+  "center": [
+   0.0,
+   0.5286,
+   0.0
+  ]
+ },
+ "Zombie_Hat": {
+  "model": "Zombie_Hat",
+  "tris": 1892,
+  "shells": 10,
+  "size": [
+   1.6181,
+   0.965,
+   1.4518
+  ],
+  "center": [
+   0.1223,
+   0.1625,
+   -0.0304
+  ]
+ },
+ "Caveman_Hat": {
+  "model": "Caveman_Hat",
+  "tris": 2256,
+  "shells": 22,
+  "size": [
+   1.6774,
+   1.5732,
+   1.5424
+  ],
+  "center": [
+   0.0,
+   0.3934,
+   0.0
+  ]
+ },
+ "Hedgehog_Quills": {
+  "model": "Hedgehog_Quills",
+  "tris": 1424,
+  "shells": 15,
+  "size": [
+   1.5718,
+   1.8124,
+   1.0027
+  ],
+  "center": [
+   0.0,
+   0.1562,
+   0.3426
+  ]
+ },
+ "Astronaut_Pack": {
+  "model": "Astronaut_Pack",
+  "tris": 3488,
+  "shells": 16,
+  "size": [
+   2.16,
+   1.8042,
+   0.7977
+  ],
+  "center": [
+   0.0,
+   0.0621,
+   0.4294
+  ]
+ },
+ "Zombie_Grave": {
+  "model": "Zombie_Grave",
+  "tris": 1392,
+  "shells": 10,
+  "size": [
+   1.2435,
+   1.7997,
+   0.6081
+  ],
+  "center": [
+   -0.0082,
+   -0.0701,
+   0.1751
+  ]
+ },
+ "Caveman_Pauldron": {
+  "model": "Caveman_Pauldron",
+  "tris": 1480,
+  "shells": 17,
+  "size": [
+   1.528,
+   1.2585,
+   1.4621
+  ],
+  "center": [
+   0.0,
+   0.1107,
+   0.0
+  ]
+ },
+ "Unicycle_Wheel": {
+  "model": "Unicycle_Wheel",
+  "tris": 2608,
+  "shells": 19,
+  "size": [
+   0.8984,
+   1.53,
+   1.53
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "Unicycle_Frame": {
+  "model": "Unicycle_Frame",
+  "tris": 720,
+  "shells": 6,
+  "size": [
+   0.3713,
+   1.3503,
+   0.705
+  ],
+  "center": [
+   0.0,
+   0.6114,
+   0.0
+  ]
+ },
+ "Unicycle_Boot": {
+  "model": "Unicycle_Boot",
+  "tris": 1432,
+  "shells": 8,
+  "size": [
+   1.2451,
+   0.69,
+   1.43
+  ],
+  "center": [
+   0.0,
+   0.295,
+   -0.115
+  ]
+ },
+ "Hedgehog_Boot": {
+  "model": "Hedgehog_Boot",
+  "tris": 1248,
+  "shells": 5,
+  "size": [
+   1.25,
+   0.65,
+   1.48
+  ],
+  "center": [
+   0.0,
+   0.275,
+   -0.1
+  ]
+ },
+ "Astronaut_Boot": {
+  "model": "Astronaut_Boot",
+  "tris": 2056,
+  "shells": 11,
+  "size": [
+   1.25,
+   0.82,
+   1.39
+  ],
+  "center": [
+   0.0,
+   0.31,
+   -0.085
+  ]
+ },
+ "Wizard_Boot": {
+  "model": "Wizard_Boot",
+  "tris": 1328,
+  "shells": 7,
+  "size": [
+   1.21,
+   0.71,
+   1.6748
+  ],
+  "center": [
+   0.0,
+   0.305,
+   -0.2174
+  ]
+ },
+ "Zombie_Boot": {
+  "model": "Zombie_Boot",
+  "tris": 1800,
+  "shells": 12,
+  "size": [
+   1.17,
+   0.7,
+   1.406
+  ],
+  "center": [
+   0.0,
+   0.3,
+   -0.143
+  ]
+ },
+ "Caveman_Boot": {
+  "model": "Caveman_Boot",
+  "tris": 1792,
+  "shells": 21,
+  "size": [
+   1.3459,
+   0.8289,
+   1.4179
+  ],
+  "center": [
+   0.0,
+   0.3644,
+   -0.056
+  ]
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "BanquetTable_Cloth": {
+  "model": "BanquetTable",
+  "tris": 1152,
+  "shells": 1,
+  "size": [
+   22.9439,
+   2.53,
+   5.9132
+  ],
+  "center": [
+   -0.0041,
+   1.615,
+   -0.0068
+  ]
+ },
+ "BanquetTable_Runner": {
+  "model": "BanquetTable",
+  "tris": 320,
+  "shells": 1,
+  "size": [
+   20.5901,
+   0.1,
+   1.6992
+  ],
+  "center": [
+   0.0,
+   2.93,
+   0.0
+  ]
+ },
+ "BanquetTable_Legs": {
+  "model": "BanquetTable",
+  "tris": 1344,
+  "shells": 8,
+  "size": [
+   20.0,
+   2.5,
+   4.4
+  ],
+  "center": [
+   0.0,
+   1.25,
+   0.0
+  ]
+ },
+ "ArenaDrape_Velvet": {
+  "model": "ArenaDrape",
+  "tris": 9808,
+  "shells": 3,
+  "size": [
+   26.0,
+   34.0,
+   2.165
+  ],
+  "center": [
+   0.0,
+   17.0,
+   -0.2696
+  ]
+ },
+ "ArenaDrape_Ties": {
+  "model": "ArenaDrape",
+  "tris": 696,
+  "shells": 4,
+  "size": [
+   27.134,
+   3.3775,
+   1.8324
+  ],
+  "center": [
+   0.0,
+   10.4888,
+   -0.8433
+  ]
+ },
+ "ArenaCandelabra": {
+  "model": "ArenaCandelabra",
+  "tris": 4040,
+  "shells": 34,
+  "size": [
+   5.5078,
+   0.85,
+   2.1
+  ],
+  "center": [
+   0.0,
+   0.425,
+   0.0
+  ]
+ },
+ "PortalSconce_Iron": {
+  "model": "PortalSconce",
+  "tris": 1544,
+  "shells": 11,
+  "size": [
+   2.1599,
+   2.4585,
+   2.3607
+  ],
+  "center": [
+   0.0,
+   0.0292,
+   -1.0609
+  ]
+ },
+ "PortalSconce_Embers": {
+  "model": "PortalSconce",
+  "tris": 1400,
+  "shells": 14,
+  "size": [
+   1.3924,
+   0.3316,
+   1.3175
+  ],
+  "center": [
+   0.0417,
+   0.5243,
+   -1.324
+  ]
+ }
+}
