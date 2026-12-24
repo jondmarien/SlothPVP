@@ -169,8 +169,11 @@ def glue_bolt():
     ]
 
 
-# A cartoon lightning bolt, point toward +Y, counterclockwise.
-BOLT = np.array([(0.24, -1.6), (-0.84, -1.6), (-0.36, -0.4), (-1.0, -0.4), (0.66, 1.72), (0.2, 0.26), (0.92, 0.26)])[::-1]
+# A lightning bolt with two kinks, heavy at the tail and point toward +Y, counterclockwise. It is balanced on the Y axis,
+# which it spins round in flight.
+BOLT = np.array([(-0.74, -1.7), (0.16, -1.7), (0.84, -0.5), (0.36, -0.42), (0.86, 0.6), (0.38, 0.68), (0, 2.25), (-0.56, 0.48), (-0.14, 0.4), (-0.84, -0.66), (-0.36, -0.74)])
+# Its flat faces, cut by hand because the outline is not star shaped.
+BOLT_CAP = ((0, 1, 10), (1, 2, 10), (2, 3, 10), (3, 9, 10), (3, 8, 9), (3, 4, 8), (4, 5, 8), (5, 7, 8), (5, 6, 7))
 
 
 def inset(o, d):
@@ -182,38 +185,46 @@ def inset(o, d):
 
 
 def lightning():
-    """A solid bolt with chamfered edges, thinning to a point: vertices, faces, and how many faces are edges."""
-    o, i, n = BOLT, inset(BOLT, 0.13), len(BOLT)
-    layers = [(i, -0.32), (o, -0.17), (o, 0.17), (i, 0.32)]
-    v = np.vstack([np.column_stack([q, np.full(n, z)]) for q, z in layers])
-    v[:, 2] *= 1 - 0.8 * np.clip((v[:, 1] - 0.26) / 1.46, 0, 1)
-    f = [(r * n + a, r * n + (a + 1) % n, (r + 1) * n + (a + 1) % n, (r + 1) * n + a) for r in range(3) for a in range(n)]
-    sides = len(f)
-    # The outline is not star shaped, so its caps are cut by hand into two arms and a bridge.
-    for t in ((6, 0, 5), (5, 0, 4), (4, 0, 1), (4, 1, 3), (3, 1, 2)):
-        f += [tuple(3 * n + k for k in t), t[::-1]]
-    return v, f, sides
+    """A solid bolt, thinning to both points: vertices, faces, and a zone per face (edge, face, core)."""
+    # Half the profile: a chamfered edge, a flat border, then a raised core.
+    half = [(0, 0.15, "edge"), (0.08, 0.26, "face"), (0.17, 0.26, "face"), (0.2, 0.33, "core")]
+    n = len(BOLT)
+    layers = [(d, -h) for d, h, _ in half[::-1]] + [(d, h) for d, h, _ in half]
+    zones = [z for _, _, z in half[:-1]]
+    zones = zones[::-1] + ["edge"] + zones
+    v = np.vstack([np.column_stack([inset(BOLT, d), np.full(n, z)]) for d, z in layers])
+    v[:, 2] *= 1 - 0.8 * np.clip((v[:, 1] - 0.6) / 1.65, 0, 1)
+    f, z = [], []
+    for r, name in enumerate(zones):
+        f += [(r * n + a, r * n + (a + 1) % n, (r + 1) * n + (a + 1) % n, (r + 1) * n + a) for a in range(n)]
+        z += [name] * n
+    top = (len(layers) - 1) * n
+    for t in BOLT_CAP:
+        f += [tuple(top + k for k in t), t[::-1]]
+        z += ["core"] * 2
+    return v, f, z
 
 
 def shocked_bolt():
-    """One big lightning bolt, rolled so its broad face shows from above and from the side. Sparks are Vfx's job."""
+    """One big lightning bolt. WrathMode spins it round its flight line, and Vfx adds the sparks."""
 
     def heat(p, n, rgb, rough, metal, h, glow):
         # Hotter toward the point.
-        k = 0.6 * smooth(-1.2, 1.7, p[:, 1])[:, None]
-        return rgb * (1 - k) + hexrgb("FFFBE0") * k, rough, metal, h, glow
+        k = 0.75 * smooth(-0.6, 2.1, p[:, 1])[:, None]
+        return rgb * (1 - k) + hexrgb("FFFDE8") * k, rough, metal, h, glow
 
-    face = zone("FFE34A", "FFD829", rough=0.3, pattern="soft", scale=1.5, bump=0, glow=0.55, paint=heat)
-    edge = zone("FFAE22", "F79A16", rough=0.35, pattern="soft", scale=1.5, bump=0, glow=0.15)
-    v, f, sides = lightning()
-    bolt = Shape().add(v, f, "edge", rot=(0, math.radians(38), 0))
-    bolt.z[sides:] = ["face"] * (len(f) - sides)
-    return [dict(name="ShockedBolt_Core", shape=bolt, zones=dict(face=face, edge=edge), res=256, tris=500)]
+    core = zone("FFE23A", "FFD61F", rough=0.3, pattern="soft", scale=1.5, bump=0, glow=0.5, paint=heat)
+    face = zone("FFC52B", "FFB81C", rough=0.3, pattern="soft", scale=1.5, bump=0, glow=0.2)
+    edge = zone("FFA624", "F79516", rough=0.35, pattern="soft", scale=1.5, bump=0, glow=0.08)
+    v, f, z = lightning()
+    bolt = Shape().add(v, f, "edge", rot=(0, math.radians(50), 0))
+    bolt.z = z
+    return [dict(name="ShockedBolt_Core", shape=bolt, zones=dict(core=core, face=face, edge=edge), res=256, tris=1000)]
 
 
 def main():
     models = {"Apple": apple(), "OilBolt": oil_bolt(), "GlueBolt": glue_bolt(), "ShockedBolt": shocked_bolt()}
-    run("modes", models, {"modes": [("Apple_Body", "Apple_Stem", "Apple_Leaf"), ("Apple_BodyArmed", "Apple_Stem", "Apple_Leaf"), "OilBolt", "GlueBolt", "ShockedBolt"]}, cell=3.6)
+    run("modes", models, {"modes": [("Apple_Body", "Apple_Stem", "Apple_Leaf"), ("Apple_BodyArmed", "Apple_Stem", "Apple_Leaf"), "OilBolt", "GlueBolt", "ShockedBolt"]}, cell=4.2)
 
 
 if __name__ == "__main__":

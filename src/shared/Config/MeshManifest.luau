@@ -127,8 +127,8 @@ return table.freeze({
 	},
 	ShockedBolt_Core = {
 		model = "ShockedBolt",
-		size = Vector3.new(1.7223, 1.4537, 3.32),
-		center = Vector3.new(-0.0315, 0.0228, -0.06),
+		size = Vector3.new(1.3302, 1.4951, 3.95),
+		center = Vector3.new(0.0103, -0.0077, -0.275),
 	},
 	ArenaCandelabra = {
 		model = "ArenaCandelabra",

@@ -57,6 +57,14 @@ for _, name in
 do
 	env[name] = (roblox :: any)[name]
 end
+-- Lune 0.10's CFrame.lookAt returns the inverse rotation, so build it from its axes the way Roblox documents it.
+env.CFrame = setmetatable({
+	lookAt = function(at: any, target: any, up: any?)
+		local back = (at - target).Unit
+		local right = (up or env.Vector3.yAxis):Cross(back).Unit
+		return env.CFrame.fromMatrix(at, right, back:Cross(right), back)
+	end,
+}, { __index = env.CFrame })
 -- Lune's random source is enough for spawn positions.
 env.Random = {
 	new = function()
@@ -199,6 +207,7 @@ local function wrath()
 	mode:Init({ stage = { model = stage }, fighters = { safe, target } })
 	mode:Start()
 	local kinds, hit = {}, false
+	local last, turned = {}, 0
 	for _ = 1, 60 * 40 do
 		clock += 1 / 60
 		mode:Tick(clock)
@@ -206,10 +215,23 @@ local function wrath()
 			local kind = bolt:GetAttribute("Kind")
 			kinds[kind] = true
 			assert(bolt.Name == kind .. "Bolt" and bolt:HasTag("VfxBolt"), "bolts are named and tagged")
+			-- Only the lightning spins, evenly and round its flight line, so its path stays straight.
+			local cf = bolt.PrimaryPart.CFrame * bolt.PrimaryPart.PivotOffset
+			local before = last[bolt]
+			last[bolt] = cf
+			if before then
+				local step = cf.Position - before.Position
+				assert(cf.LookVector:Dot(step.Unit) > 0.999, kind .. " flies nose first")
+				local turn = math.deg(math.acos(math.clamp(cf.UpVector:Dot(before.UpVector), -1, 1)))
+				local want = if kind == "Shocked" then 360 * S.Tuning.Wrath.shockSpin / 60 else 0
+				assert(math.abs(turn - want) < 0.1, `{kind} turns {turn} degrees a frame, not {want}`)
+				turned += turn
+			end
 		end
 		hit = hit or (target:GetAttribute("BoltAt") or 0) > 0
 	end
 	assert(kinds.Oil and kinds.Glue and kinds.Shocked, "all three bolts fly")
+	assert(turned > 360, "the lightning spins")
 	assert(hit and not safe:GetAttribute("BoltAt"), "bolts only touch the fighter in their path")
 	assert(math.abs(mode:GetScores()[safe] - 40) < 1.01, "a point a second")
 	mode:End()

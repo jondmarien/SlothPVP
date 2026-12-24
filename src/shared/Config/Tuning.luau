@@ -244,6 +244,7 @@ local Tuning = {
 		projectileInterval = 0.7,
 		projectileSpeed = 30,
 		projectileSize = 2,
+		shockSpin = 1.5, -- turns per second the lightning bolt spins in flight; looks only
 		projectileHeight = 3,
 		projectileSpawnRadius = 66,
 		projectileAimSpread = 18,

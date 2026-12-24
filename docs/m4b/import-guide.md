@@ -9,7 +9,7 @@ Everything here was built and exported in the cloud with Blender 5.3.1. The game
 | ARENA and lobby dressing (optional) | `assets/source/props/*.fbx` (4) | `assets/models/StageMeshes/` |
 | Hero mesh PBR maps | `assets/source/hero/textures/` | see [Hero meshes](#hero-meshes) |
 
-Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](models/style-boots.jpg), [worn](models/style-fit.jpg), [modes](models/modes.jpg), [large props](models/props-large.jpg), [small props](models/props-small.jpg), [hero maps on stand-in shapes](models/hero-pbr-standins.jpg).
+Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](models/style-boots.jpg), [worn](models/style-fit.jpg), [modes](models/modes.jpg), [Wrath bolts](models/wrath-bolts.jpg), [lightning spin](models/lightning-spin.gif), [Robot dash](models/robot-dash.jpg), [large props](models/props-large.jpg), [small props](models/props-small.jpg), [hero maps on stand-in shapes](models/hero-pbr-standins.jpg).
 
 ## Import a set
 
@@ -70,5 +70,5 @@ None of this could be seen running from the cloud.
 - [ ] R15 avatars with Avatar Joint Upgrade on (arms may be held back by joint limits) and off.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
 - [ ] Particle looks and brightness at 6 PM, 9 PM and 11 PM, on a phone at low quality.
-- [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first.
+- [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).
 - [ ] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.

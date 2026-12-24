@@ -12,7 +12,7 @@ local W, A = S.Tuning.Wrath, S.Tuning.Arena
 local rng = Random.new()
 local KINDS = { "Oil", "Glue", "Shocked" }
 local SECONDS = { Oil = W.oilSeconds, Glue = W.glueSeconds, Shocked = W.shockSeconds }
-type Bolt = { model: Model, pos: Vector3, vel: Vector3, kind: string }
+type Bolt = { model: Model, pos: Vector3, vel: Vector3, kind: string, roll: number }
 
 -- The bolt mesh, nose toward -Z, or a neon ball until it is imported. Clients find it by tag for their effects.
 local function make(kind: string): Model
@@ -61,7 +61,7 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 		local model = make(kind)
 		Props.move(model, CFrame.lookAt(start, start + vel))
 		model.Parent = context.stage.model
-		table.insert(bolts, { model = model, pos = start, vel = vel, kind = kind })
+		table.insert(bolts, { model = model, pos = start, vel = vel, kind = kind, roll = 0 })
 	end
 	local function other(f: Types.Fighter): Types.Fighter
 		return if context.fighters[1] == f then context.fighters[2] else context.fighters[1]
@@ -87,7 +87,11 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 			for i = #bolts, 1, -1 do
 				local bolt = bolts[i]
 				bolt.pos += bolt.vel * dt
-				Props.move(bolt.model, CFrame.lookAt(bolt.pos, bolt.pos + bolt.vel))
+				if bolt.kind == "Shocked" then
+					-- Spins round its flight line. Hits only use `pos`, so this never changes one.
+					bolt.roll = (bolt.roll + dt * W.shockSpin * 2 * math.pi) % (2 * math.pi)
+				end
+				Props.move(bolt.model, CFrame.lookAt(bolt.pos, bolt.pos + bolt.vel) * CFrame.Angles(0, 0, bolt.roll))
 				local spent = Vector3.new(bolt.pos.X - A.center.X, 0, bolt.pos.Z - A.center.Z).Magnitude
 					> W.projectileSpawnRadius + 1
 				for _, f in context.fighters do

@@ -165,6 +165,7 @@ local function updateProps(now: number)
 		p.last = cf.Position
 		p.at.WorldCFrame = cf * CFrame.new(0, 0, 0.8) * CFrame.Angles(0, math.pi, 0)
 		if p.low and p.high then
+			-- The lightning spins, so its ribbon twists into a corkscrew.
 			p.low.WorldCFrame = cf * CFrame.new(0, -0.55, 0.6)
 			p.high.WorldCFrame = cf * CFrame.new(0, 0.55, 0.6)
 		end
