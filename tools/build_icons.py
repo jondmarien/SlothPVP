@@ -195,7 +195,7 @@ def mix(a, b, t):
 
 # --- The eye ---------------------------------------------------------------------------------------------------
 
-INNER, OUTER = np.array([-0.73, -0.13]), np.array([0.73, 0.05])
+INNER, OUTER = np.array([-0.69, -0.12]), np.array([0.69, 0.05])
 _u = np.linspace(0, 1, 160)
 _base = INNER + (OUTER - INNER) * _u[:, None]
 UPPER = _base + np.column_stack([0 * _u, 0.47 * np.sin(np.pi * _u**0.9) ** 0.82])
@@ -223,8 +223,9 @@ def skin(dark):
     upper = roll(0.08, 0.2) - 0.1 * crease + 0.07 * np.exp(-(((e - 0.29) / 0.1) ** 2)) - 0.16 * smooth(0.3, 0.6, e)
     lower = roll(0.07, 0.15) - 0.05 * np.exp(-(((e - 0.14) / 0.03) ** 2)) - 0.12 * smooth(0.12, 0.45, e)
     z = lower * (1 - up) + upper * up - 0.03
-    if dark:
-        z = z * 1.05
+    # Sink toward the frame, which must sit proud of the skin all the way round.
+    edge = np.maximum(np.abs(X), np.abs(Y))
+    z = np.where(edge > 0.68, z * smooth(0.83, 0.7, edge) - 0.06 * smooth(0.7, 0.83, edge), z)
     return X, Y, out, up, np.where(out < 0, -0.03 + np.clip(out * 9, -0.6, 0), z)
 
 
@@ -232,13 +233,13 @@ def eyeball(white, shade, vein, dark):
     v, f = blob(1.72, 1.36, 1.3, 1, 180, 90)
     v = np.asarray(v) + (0, 0, -0.6)
     x, y = v[:, 0], v[:, 1]
-    p = np.column_stack([x * 2.6, y * 4.4, np.zeros(len(x))])
+    p = np.column_stack([x * 4.2, y * 7.5, np.zeros(len(x))])
     line = np.abs(fbm(p, 4, 7) - 0.5)
     reach = smooth(0.3, 0.62, np.abs(x))
-    k = smooth(0.034, 0.006, line) * reach
+    k = smooth(0.03, 0.004, line) * reach * smooth(0.45, 0.6, fbm(p * 0.6, 2, 17))
     c = mix(hexrgb(white), hexrgb(shade), smooth(0.2, 0.75, np.abs(x)) * 0.8 + smooth(0.0, 0.4, y) * 0.5)
     c = mix(c, hexrgb(vein), k * (1.0 if dark else 0.55))
-    add("Eyeball", v, f, c, rough=0.12, coat=0.6, glow=(hexrgb(vein), k * 1.5) if dark else (c, 0.34))
+    add("Eyeball", v, f, c, rough=0.12, coat=0.6, glow=(hexrgb(vein), k * 0.9) if dark else (c, 0.34))
     # Tear duct.
     dv, df = blob(0.15, 0.1, 0.1, 1, 24, 14)
     add("Duct", np.asarray(dv) + (*(INNER + (0.075, 0.0)), -0.1), df, hexrgb("3A1512" if dark else "D9796F"), rough=0.2, coat=0.6)
@@ -293,7 +294,7 @@ def glossy(face, shade, light, frame, rimlight):
     c = mix(hexrgb(face), hexrgb(shade), t)
     c = mix(c, hexrgb(light), 0.6 * np.exp(-(((e - 0.09) / 0.045) ** 2)) + 0.3 * np.exp(-(((e - 0.32) / 0.09) ** 2)) * uu)
     c = mix(c, hexrgb(shade) * 0.35, smooth(0.028, 0.004, e))
-    add("Skin", v, f, c, rough=0.33, coat=0.55)
+    add("Skin", v, f, c, rough=0.36, coat=0.3)
     ring = [(0, -0.3), (0, 0.06), (0.012, 0.13), (0.035, 0.175), (0.07, 0.19), (0.1, 0.185), (0.112, 0.16), (0.122, 0.16), (0.134, 0.18), (0.16, 0.17), (0.182, 0.12), (0.19, -0.12)]
     v, f = sweep(1.0, 0.36, ring)
     k = smooth(-1, 1, (v[:, 1] - v[:, 0]) / 1.6)
@@ -396,6 +397,8 @@ def fur(night):
     def tone(x, y, e):
         stripe = np.exp(-(((y + 0.02 - 0.16 * x) / 0.36) ** 4)) * smooth(-0.75, 0.1, x)
         around = smooth(0.3, 0.08, e)
+        # The dark streak running back from the eye.
+        stripe = np.maximum(stripe, smooth(0.15, 0.75, x * 0.95 - y * 0.55))
         n = fbm(np.column_stack([x * 3, y * 3, 0 * x]), 3, 2)
         return np.clip(np.maximum(stripe * 1.15, around) + (n - 0.5) * 0.5, 0, 1)
 
@@ -572,11 +575,11 @@ def snake():
     ring = np.repeat(t, m)
     a = np.tile(np.arange(m) / m, n)
     ring, a = (np.concatenate([w, np.zeros(len(v) - len(w))]) for w in (ring, a))
-    gx, gy = a * 14, ring * 110
+    gx, gy = a * 9, ring * 62
     row = np.floor(gy)
     s = np.hypot((gx + 0.5 * (row % 2)) % 1 - 0.5, gy - row - 0.5)
     band = smooth(0.35, 0.65, 0.5 + 0.5 * np.sin(ring * 95))
-    c = mix(mix(hexrgb("A6F05E"), hexrgb("2F8A2A"), band), hexrgb("0F2A10"), smooth(0.38, 0.68, s) * 0.75)
+    c = mix(mix(hexrgb("A6F05E"), hexrgb("2F8A2A"), band), hexrgb("0F2A10"), smooth(0.42, 0.66, s) * 0.6)
     add("Snake", v, f, c, rough=0.24, coat=0.8, glow=(hexrgb("6BE02A"), 0.16))
     hv, hf = blob(0.44, 0.27, 0.24, 1, 60, 36)
     hv = np.asarray(hv)
@@ -639,8 +642,8 @@ def wrath():
     iris("FF7A14", "A01206", "2A0502", 0.335, 0.5)
     flame((0.0, 0.0, 0.12), 0.56, lean=0.0)
     # Fire climbing up from behind the bottom of the frame.
-    for x, s, lean in ((-0.66, 0.5, 0.25), (-0.36, 0.34, -0.2), (-0.1, 0.42, 0.2), (0.2, 0.3, -0.2), (0.46, 0.44, 0.1)):
-        flame((x, -0.86 + s * 0.42, 0.06 - 0.1 * (s < 0.4)), s, "Lick", 0.7, lean)
+    for x, s, lean in ((-0.62, 0.52, 0.2), (-0.3, 0.4, -0.15), (0.02, 0.5, 0.15), (0.32, 0.4, -0.1)):
+        flame((x, -0.86 + s * 0.42, 0.06 + 0.12 * (s > 0.45)), s, "Lick", 0.7, lean)
     model("ShockedBolt", None, place((0.78, -0.62, 0.95), 0.36, y=-50, z=-152))
     model("ShockedBolt", None, place((-0.86, 0.86, 0.85), 0.26, y=-38, z=28))
 
@@ -667,8 +670,8 @@ def sleepy(night):
     zed((0.13, 0.03, 0.14), 0.25, -0.08, night)
     zed((0.36, 0.09, 0.14), 0.17, 0.08, night)
     # And on up out of the frame.
-    zed((0.7, 0.74, 0.62), 0.32, 0.12, night)
-    zed((0.99, 1.02, 0.66), 0.42, -0.12, night)
+    zed((0.55, 0.77, 0.62), 0.25, 0.12, night)
+    zed((0.97, 1.03, 0.66), 0.44, -0.1, night)
 
 
 def sloth():
@@ -752,7 +755,7 @@ def finish(path, accent, demon, seed):
         back = back * (1 - 0.55 * smoke[..., None]) + np.array([0.16, 0.13, 0.19]) * 0.55 * smoke[..., None]
         cover = 1 - (1 - halo) * (1 - 0.8 * smoke)
     # Fade by a rounded distance, so no square edge shows.
-    cover = cover * smooth(0.5, 0.4, (np.abs(x) ** 5 + np.abs(y) ** 5) ** 0.2)
+    cover = cover * smooth(0.5, 0.36, (np.abs(x) ** 4 + np.abs(y) ** 4) ** 0.25)
     alpha = a[..., 0] + cover * (1 - a[..., 0])
     out = lit + back * (cover * (1 - a[..., 0]))[..., None]
     if demon:
