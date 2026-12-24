@@ -428,8 +428,19 @@ do
 		for style in S.Styles do
 			for weapon in S.Weapons do
 				local model = body()
+				for _, kind in { "Hair", "Hat", "Face" } do
+					local own = New("Accessory")
+					own.Name, own.AccessoryType, own.Parent = kind, env.Enum.AccessoryType[kind], model
+				end
 				equip(model, style, weapon)
 				equip(model, style, weapon)
+				for _, kind in { "Hair", "Hat" } do
+					assert(
+						(model:FindFirstChild(kind) == nil) == imported,
+						`{style} hat replaces the player's own {kind}`
+					)
+				end
+				assert(model:FindFirstChild("Face"), "other accessories stay")
 				local kits = 0
 				for _, child in model:GetChildren() do
 					kits += if child.Name == "Kit" then 1 else 0

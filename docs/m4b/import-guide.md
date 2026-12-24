@@ -88,7 +88,7 @@ Checked in Studio on December 23, 2026, on one Windows PC. Boxes still open were
 - [x] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
 - [x] Robot roll: the body levels out with both fists ahead, both boots flame backward, and the weapon stays level and off the floor. The helmet hides the avatar's face, on purpose.
 - [x] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
-- [x] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet. (Hats sit straight, but big hair pokes through all six. Boots now narrow to 40% on slim feet, so a pair no longer merges into one block.)
+- [x] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet. (Big hair poked through all six, so a Style hat now replaces the player's own hair and hats. Boots now narrow to 40% on slim feet, so a pair no longer merges into one block.)
 - [x] Particle looks and brightness at 6 PM, 9 PM and 11 PM, and on a simulated phone at low quality. (Robot dash and Stop Sign swing at all three times and on the phone; the other five weapons at 6 PM and 11 PM on a PC. Not on a real phone.)
 - [x] Reduce Motion, switched on in Roblox's own settings menu: no Demon Time camera zoom, no lava haze, fewer embers and no hit flares. The trap door's warning and ROYALE's crumbling ring hold steady on coral instead of flashing.
 - [x] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).
