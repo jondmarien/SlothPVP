@@ -160,6 +160,7 @@ Open **M2-Tests.rbxl** in Studio, press **Play** and look for `M2 match rule che
 | [ROADMAP.md](ROADMAP.md) | Milestone status and decisions, including the Hubris pass and Jon’s monetization stance |
 | [monetization-research-2026-12-17.md](monetization-research-2026-12-17.md) | Roblox monetization research for M6. Notes only; nothing is implemented. |
 | [CLAUDE.md](CLAUDE.md) | Rules learned by the coding agent (keep Rojo at 7.8.0) |
+| [assets/icons](assets/icons) | Game mode icons, 1024 px transparent PNGs, rendered by [tools/build_icons.py](tools/build_icons.py). Not in the game yet: upload them, then use their asset ids |
 | [tools/sky.py](tools/sky.py) | Draws the per-hour skybox faces in [assets/sky](assets/sky) from the sky gradient in Theme |
 | [docs/m4a](docs/m4a) | In-game screenshots of the M4A art pass |
 | [docs/m4b](docs/m4b) | In-game screenshots of the M4B weapon holds and the lighting pass |
