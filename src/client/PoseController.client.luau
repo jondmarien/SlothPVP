@@ -36,6 +36,7 @@ type Rig = {
 	hush: number, -- 0-1, how far a Style's roll pose has replaced the stance and the walk cycle
 	kit: Instance?,
 	hold: IKControl?,
+	other: IKControl?, -- the left fist, when it holds the other half of a pair
 	mount: Motor6D?,
 	mountBase: CFrame,
 	mountOffset: CFrame,
@@ -93,6 +94,7 @@ local function scan(model: Model, hum: Humanoid, rig: Rig)
 	rig.right, rig.left = right ~= nil, left ~= nil
 	-- With two hands on it the weapon moves by its mount, and both fists follow.
 	rig.hold = if rig.mount then nil else right :: IKControl?
+	rig.other = if rig.mount then nil else left :: IKControl?
 	table.clear(rig.grips)
 	local held = rig.mount and rig.mount.Part1
 	for _, ik in { right, left } do
@@ -118,6 +120,7 @@ local function create(): Rig
 		hush = 0,
 		kit = nil,
 		hold = nil,
+		other = nil,
 		mount = nil,
 		mountBase = CFrame.identity,
 		mountOffset = CFrame.identity,
@@ -235,7 +238,13 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	if rig.right then
 		clear(joints, RIGHT_ARM)
 	end
-	if rig.left then
+	if rig.other and dash then
+		-- The left fist leads a dash, so its pose fades in as IK lets go.
+		local none = CFrame.identity
+		for _, limb in LEFT_ARM do
+			joints[limb] = none:Lerp(joints[limb] or none, math.clamp(dive * 1.02, 0, 1))
+		end
+	elseif rig.left then
 		clear(joints, LEFT_ARM)
 	end
 	rig.offsets = joints
@@ -257,6 +266,11 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 		rig.hold.Offset = hand
 		rig.hold.Weight = 1 - rig.loose
 		rig.hold.Enabled = rig.loose < 1
+		if rig.other then
+			rig.other.Offset = PoseMath.mirror(hand)
+			rig.other.Weight = 1 - rig.loose
+			rig.other.Enabled = rig.loose < 1
+		end
 	end
 	if rig.mount then
 		-- The Hose rides on the root, but the arms reach from the chest: carry it along so the fists stay on their grips.
@@ -298,10 +312,10 @@ Run.PreAnimation:Connect(function(dt)
 			rig.mountOffset = CFrame.identity
 			rig.loose = 0
 			rig.hush = 0
-			if rig.hold then
-				rig.hold.Offset = CFrame.identity
-				rig.hold.Weight = 1
-				rig.hold.Enabled = true
+			for _, ik in { rig.hold :: any, rig.other :: any } do
+				ik.Offset = CFrame.identity
+				ik.Weight = 1
+				ik.Enabled = true
 			end
 			for ik in rig.grips do
 				ik.Offset = CFrame.identity

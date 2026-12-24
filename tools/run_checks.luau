@@ -307,9 +307,12 @@ do
 			at *= joint(V3.new(0, -0.334, 0), arm.RightLowerArm, V3.new(0, 0.259, 0))
 			at *= joint(V3.new(0, -0.501, 0), arm.RightLowerArm.RightHand, V3.new(0, 0.125, 0))
 			at *= frame.new(0, -0.15, 0) * frame.Angles(math.rad(-90), 0, 0)
-			local want = V3.new(1, 0.45, -1.7)
-			assert((at.Position - want).Magnitude < 0.02, id .. " fist is on its hold: " .. tostring(at.Position))
-			assert(at.LookVector:Dot(V3.new(0, 0, -1)) > 0.999, id .. " fist faces forward")
+			local want = if hold.pair then hold.pair.at else frame.new(1, 0.45, -1.7)
+			assert(
+				(at.Position - want.Position).Magnitude < 0.02,
+				id .. " fist is on its hold: " .. tostring(at.Position)
+			)
+			assert(at.LookVector:Dot(want.LookVector) > 0.999, id .. " fist faces its way")
 		end
 	end
 	print("Pose exporter checks passed: " .. #out:GetChildren() .. " clips")
@@ -450,6 +453,17 @@ do
 				assert(kits == 1, "re-equipping replaces the kit")
 				local kit = model.Kit
 				assert((kit:FindFirstChild("WeaponMount", true) ~= nil) == (weapon == "Hose"), weapon .. " mount")
+				if weapon == "Cymbals" then
+					-- One in each hand, each on its own side, with a mirrored goal for the left fist.
+					for side, x in { Right = 1, Left = -1 } do
+						local half = kit:FindFirstChild("Cymbal_Disk_" .. side:sub(1, 1), true)
+						local weld = half:FindFirstChildOfClass("WeldConstraint")
+						assert(weld.Part0.Name == side .. "Hand", side .. " cymbal is in the " .. side .. " hand")
+						assert(math.abs(half.CFrame.X - 1.18 * x) < 0.01, side .. " cymbal sits inside its fist")
+						local goal = model.Humanoid:FindFirstChild("KitIK" .. side).Target.WorldCFrame
+						assert(math.abs(goal.X - 0.85 * x) < 0.01, side .. " fist is held on its own side")
+					end
+				end
 				if imported then
 					local hat = kit:FindFirstChild(style .. "_Hat")
 					local low, high = span(hat)

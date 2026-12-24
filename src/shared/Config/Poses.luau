@@ -82,37 +82,22 @@ local swings: { [string]: PoseMath.Swing } = {
 			joints = { UpperTorso = r(-9, 14, 0), Head = r(5, -10, 0), LeftUpperArm = r(-20, 0, -12) },
 		},
 	},
-	-- Arms open, then clap: the free hand slaps in to meet the cymbals.
+	-- Arms open, then clap. `hand` is the right one's; the left mirrors it.
 	Cymbals = {
 		strikeSeconds = 0.08,
 		followSeconds = 0.16,
 		recoverSeconds = 0.22,
 		windup = {
-			hand = at(0.75, 0.3, 0.45, 8, -38, 0),
-			joints = {
-				UpperTorso = r(10, 0, 0),
-				Head = r(-6, 0, 0),
-				LeftUpperArm = r(55, 0, -62),
-				LeftLowerArm = r(25, 0, 0),
-			},
+			hand = at(0.76, 0.3, 0.09, 0, -20, 0),
+			joints = { UpperTorso = r(10, 0, 0), Head = r(-6, 0, 0) },
 		},
 		strike = {
-			hand = at(-0.95, 0.05, 0, 0, 8, 0),
-			joints = {
-				UpperTorso = r(-12, 0, 0),
-				Head = r(8, 0, 0),
-				LeftUpperArm = r(82, 0, 24),
-				LeftLowerArm = r(14, 0, 0),
-			},
+			hand = at(-0.49, 0.15, 0.01, 0, 25, 0), -- the faces meet
+			joints = { UpperTorso = r(-12, 0, 0), Head = r(8, 0, 0) },
 		},
 		follow = {
-			hand = at(-0.7, 0.2, 0.15, 10, 0, 0),
-			joints = {
-				UpperTorso = r(-4, 0, 0),
-				Head = r(3, 0, 0),
-				LeftUpperArm = r(74, 0, -8),
-				LeftLowerArm = r(18, 0, 0),
-			},
+			hand = at(-0.27, 0.25, 0.02, 0, 13, 0),
+			joints = { UpperTorso = r(-4, 0, 0), Head = r(3, 0, 0) },
 		},
 	},
 	-- Shoves the whole fan forward and leans into the gust.

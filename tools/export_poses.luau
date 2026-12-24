@@ -77,8 +77,12 @@ end
 local HOLD = CFrame.new(1, 0.45, -1.7) -- Equipment's one-handed hold
 local function fists(id: string, pose: any): { [string]: CFrame }
 	local hold = S.WeaponMeshes[id]
-	if not hold.hands then
-		return { Right = HOLD * (pose.hand or CFrame.identity) }
+	local hand = pose.hand or CFrame.identity
+	if hold.pair then
+		local right = hold.pair.at * hand
+		return { Right = right, Left = PoseMath.mirror(right) }
+	elseif not hold.hands then
+		return { Right = HOLD * hand }
 	end
 	local out = {}
 	local meshes = Storage:FindFirstChild("WeaponMeshes")

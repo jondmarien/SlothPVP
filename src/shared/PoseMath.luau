@@ -109,6 +109,12 @@ function PoseMath.stack(into: { [string]: CFrame }, add: { [string]: CFrame }, w
 	end
 end
 
+-- The same place and turn on the other side of the body.
+function PoseMath.mirror(cf: CFrame): CFrame
+	local x, y, z, xx, yx, zx, xy, yy, zy, xz, yz, zz = cf:GetComponents()
+	return CFrame.new(-x, y, z, xx, -yx, -zx, -xy, yy, zy, -xz, yz, zz)
+end
+
 -- The upper arm's rotation that points a straight arm dead ahead, whatever way the chest is leaning. A weapon in that fist
 -- sits level, because the grip lines up with the character when the arm is raised in front. `turn` swings it from there.
 function PoseMath.ahead(chest: CFrame, turn: CFrame): CFrame

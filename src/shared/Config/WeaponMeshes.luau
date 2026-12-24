@@ -7,11 +7,15 @@
 -- grip attachment. In that pose the attachment's axes match the character's: +Y up, -Z forward.
 -- `grip` is the point in the model that sits in the fist, and `turn` rotates the model into that frame.
 -- A two-hander is welded to the root instead, its grip `at` that offset, and each hand reaches for a grip mesh.
+-- A `pair` puts one part in each fist instead: every fist gets its own copy of the `bar`, with its part `inset` studs
+-- inwards of it. `at` is the right fist's place from the root, and the left one mirrors it.
+export type Pair = { Right: string, Left: string, bar: string, inset: number, at: CFrame }
 export type Hold = {
 	grip: Vector3,
 	turn: CFrame,
 	at: Vector3?,
 	hands: { Right: string, Left: string }?,
+	pair: Pair?,
 }
 
 local forward = CFrame.Angles(0, math.pi, 0) -- model +Z (the business end) forward
@@ -27,12 +31,23 @@ return table.freeze({
 	-- Post upright in the fist, the STOP face (the model's -X side) forward.
 	StopSign = { grip = Vector3.new(0.11, 1.8, 0), turn = CFrame.Angles(0, -math.pi / 2, 0) },
 	BoxFan = { grip = Vector3.new(0, 0, 0.3), turn = forward },
-	Cymbals = { grip = Vector3.new(0, 0, 0.15), turn = forward },
+	-- One in each hand, faces turned a little forward, ready to clap.
+	Cymbals = {
+		grip = Vector3.new(0, 0, 0.15),
+		turn = forward,
+		pair = {
+			Right = "Cymbal_Disk_R",
+			Left = "Cymbal_Disk_L",
+			bar = "Cymbal_Handle",
+			inset = 0.32,
+			at = CFrame.new(0.85, 0.2, -1.3) * CFrame.Angles(0, math.rad(-25), 0),
+		},
+	},
 	-- Two-hander at chest height: rear pistol grip in the right fist, forward grip in the left, tank behind.
 	Hose = {
 		grip = Vector3.new(0, -0.51, 0.53),
 		turn = forward,
-		at = Vector3.new(0.35, 0.45, -0.8), -- no further out: a standard R15 arm only reaches 2 studs
+		at = Vector3.new(-0.15, -0.2, -0.5), -- no further out: a standard R15 arm only reaches 2 studs
 		hands = { Right = "Hose_Grip", Left = "Hose_ForwardGrip" },
 	},
 } :: { [string]: Hold })

@@ -1,5 +1,6 @@
 --!strict
-local Config = require(game.ReplicatedStorage.SlothModules).Config
+local Modules = require(game.ReplicatedStorage.SlothModules)
+local Config, PoseMath = Modules.Config, Modules.PoseMath
 local Props = require(script.Parent.Props)
 local C, Holds, Wear, Manifest = Config.Theme, Config.WeaponMeshes, Config.StyleMeshes, Config.MeshManifest
 local meshes = game:GetService("ServerStorage"):WaitForChild("WeaponMeshes")
@@ -169,16 +170,36 @@ local function equip(character: Model, style: string, weapon: string)
 	end
 	-- Only ride on the root when both arms can reach it; otherwise the two-hander goes in the hand like the rest.
 	local twoHanded = hold.at ~= nil and hold.hands ~= nil and canPose("Right") and canPose("Left")
+	local pair = if canPose("Right") and canPose("Left") then hold.pair else nil
 	local mount = if twoHanded then root else hand
 	local seat = if twoHanded
 		then root.CFrame * CFrame.new(hold.at :: Vector3)
 		elseif fist then fist.WorldCFrame
 		else hand.CFrame
 	mesh:PivotTo(seat * hold.turn * CFrame.new(-hold.grip))
+	local inLeft: { [Instance]: boolean } = {}
+	if pair then
+		local bar = mesh:FindFirstChild(pair.bar, true) :: BasePart
+		local spare = bar:Clone()
+		spare.Parent = bar.Parent
+		for side, held in { Right = { bar, pair.Right }, Left = { spare, pair.Left } } :: { [string]: { any } } do
+			local _, palm = arm(side)
+			local seated = (palm :: Attachment).WorldCFrame
+			local half = mesh:FindFirstChild(held[2], true) :: BasePart
+			local inwards = if side == "Right" then -pair.inset else pair.inset
+			held[1].CFrame = seated * hold.turn
+			half.CFrame = seated * CFrame.new(inwards, 0, 0) * hold.turn
+			if side == "Left" then
+				inLeft[spare], inLeft[half] = true, true
+			end
+		end
+	end
 	local carrier: BasePart? = nil
 	for _, p in mesh:GetDescendants() do
 		if p:IsA("BasePart") then
-			if not twoHanded then
+			if inLeft[p] then
+				Props.weld(character:FindFirstChild("LeftHand") :: BasePart, p)
+			elseif not twoHanded then
 				Props.weld(mount, p)
 			elseif carrier then
 				Props.weld(carrier, p)
@@ -226,15 +247,18 @@ local function equip(character: Model, style: string, weapon: string)
 		ik.ChainRoot = upper
 		ik.EndEffector = grip
 		ik.Target = target
+		if pair or twoHanded then
+			ik.SmoothTime = 0 -- the default lag leaves fists behind in a kick, and a clap short of closing
+		end
 		ik.Parent = humanoid
 	end
-	-- Avatar joint limits stop the fists short of a two-hander's grips, so arms holding one go without them.
+	-- Avatar joint limits stop the fists short of what both hands hold, so those arms go without them.
 	for _, side in { "Right", "Left" } do
 		for _, limb in { "UpperArm", "LowerArm", "Hand" } do
 			local part = character:FindFirstChild(side .. limb)
 			local socket = part and part:FindFirstChildWhichIsA("BallSocketConstraint")
 			if socket then
-				socket.LimitsEnabled = not twoHanded
+				socket.LimitsEnabled = not (twoHanded or pair)
 			end
 		end
 	end
@@ -245,6 +269,9 @@ local function equip(character: Model, style: string, weapon: string)
 				reach(side, part, CFrame.new(part.Position) * root.CFrame.Rotation)
 			end
 		end
+	elseif pair then
+		reach("Right", root, root.CFrame * pair.at)
+		reach("Left", root, root.CFrame * PoseMath.mirror(pair.at))
 	elseif fist then
 		reach("Right", root, root.CFrame * CFrame.new(1, 0.45, -1.7))
 	end

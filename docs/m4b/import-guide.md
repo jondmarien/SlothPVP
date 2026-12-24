@@ -78,7 +78,7 @@ Check it with `tools/aju_probe.luau`. Press Play, start a practice match, stay i
 
 - [x] **AJU is on.** Every rig, the practice bot included, reports AnimationConstraints and 0 Motor6Ds.
 - [x] **Poses show.** With `Workspace.UseFixedSimulation` on, Transform writes only show from `BindToSimulation`, which is what the pose layer uses. "transform" should be near 0, and you should see the free arm and torso move in swings and stances.
-- [x] **Reach.** (All six hold within 0.28 studs. Mid-swing the measured gap peaks near 1 stud for a frame or two, but the hand stays on the weapon in every recorded swing.) Check the "fist" lines for the Hose (both hands) and the Stop Sign first: they have the longest reach and the widest swing. Then check the others. A gap of about 0.3 studs or less should not be noticeable.
+- [x] **Reach.** (All six hold within 0.28 studs. The Cymbals and the Hose follow their swings without IK smoothing; for the rest, mid-swing the measured gap peaks near 1 stud for a frame or two, but the hand stays on the weapon in every recorded swing.) Check the "fist" lines for the Hose (both hands) and the Stop Sign first: they have the longest reach and the widest swing. Then check the others. A gap of about 0.3 studs or less should not be noticeable.
 - [ ] **If a fist falls short,** run the probe again with `UNLIMITED = true`. If the gap closes, joint limits are the cause: turn off `LimitsEnabled` on that arm's `BallSocketConstraint`s only, in `Equipment.luau`. If it stays, the pose is the cause: ease its `hand` or `mount` offset in `Config/Poses.luau`.
 - [x] **Hose while leaning.** IK is solved before the pose layer leans the torso, so `PoseController` aims both fists at where the grips would be without the lean.
 
