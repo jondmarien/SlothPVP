@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meshkit import Shape, blob, cells, fbm, grid, hexrgb, lathe, plate, ring, run, sheet, smooth, star, tube, zone
+from meshkit import Shape, blob, cells, fbm, grid, hexrgb, lathe, marks, plate, ring, run, sheet, smooth, star, tube, zone
 
 HAT = (1.87, 2.5, 1.87)
 UP, OUT = math.pi / 2, math.pi / 2
@@ -352,17 +352,6 @@ def caveman_pauldron():
         pts = [(x * (1 + 0.5 * t), 0, 0.12 + 0.62 * k * t) for t in np.linspace(0, 1, 6)]
         s.add(*tube(pts, [0.12 * k, 0.12 * k, 0.1 * k, 0.07 * k, 0.04 * k, 0.012], 10), "bone")
     return s, dict(fur=fur(), strap=zone("6E4526", rough=0.8, pattern="leather", scale=8, bump=0.006), bone=bone())
-
-
-def marks(u, v, strokes, width):
-    """Painted lettering: how far each point is inside a set of (u0, v0, u1, v1) strokes, 0-1."""
-    q = np.column_stack([u, v])
-    d = np.full(len(q), 9.0)
-    for a0, b0, a1, b1 in strokes:
-        a, b = np.array([a0, b0]), np.array([a1, b1])
-        t = np.clip(((q - a) @ (b - a)) / max(np.dot(b - a, b - a), 1e-9), 0, 1)
-        d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
-    return smooth(width, width * 0.8, d)[:, None]
 
 
 def straps(s, x=0.42, top=0.8):

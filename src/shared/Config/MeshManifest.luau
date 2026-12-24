@@ -108,16 +108,12 @@ return table.freeze({
 		size = Vector3.new(0.2907, 0.7562, 0.1849),
 		center = Vector3.new(0.0741, 0.9555, -0.0175),
 	},
-	GlueBolt_Bottle = { model = "GlueBolt", size = Vector3.new(1.32, 1.32, 1.67), center = Vector3.new(0, 0, 0.215) },
-	GlueBolt_Cap = {
-		model = "GlueBolt",
-		size = Vector3.new(0.8599, 0.861, 0.86),
-		center = Vector3.new(0, -0.0105, -1.03),
-	},
+	GlueBolt_Bottle = { model = "GlueBolt", size = Vector3.new(1.68, 1.1307, 2.1), center = Vector3.new(0, 0, 0.45) },
+	GlueBolt_Cap = { model = "GlueBolt", size = Vector3.new(0.963, 0.963, 1.2), center = Vector3.new(0, 0, -1.1) },
 	GlueBolt_Goo = {
 		model = "GlueBolt",
-		size = Vector3.new(1.4463, 1.422, 3.22),
-		center = Vector3.new(0.0533, -0.0912, 0.04),
+		size = Vector3.new(0.9104, 1.1977, 0.5977),
+		center = Vector3.new(-0.0131, -0.3139, -1.7361),
 	},
 	OilBolt_Body = {
 		model = "OilBolt",
@@ -129,15 +125,10 @@ return table.freeze({
 		size = Vector3.new(1.3205, 1.135, 1.1823),
 		center = Vector3.new(0.0347, -0.0325, 1.1093),
 	},
-	ShockedBolt_Arcs = {
-		model = "ShockedBolt",
-		size = Vector3.new(1.7557, 1.6482, 2.25),
-		center = Vector3.new(-0.0323, 0.0709, 0.225),
-	},
 	ShockedBolt_Core = {
 		model = "ShockedBolt",
-		size = Vector3.new(0.9419, 0.95, 0.9419),
-		center = Vector3.new(0, 0, 0),
+		size = Vector3.new(1.7223, 1.4537, 3.32),
+		center = Vector3.new(-0.0315, 0.0228, -0.06),
 	},
 	ArenaCandelabra = {
 		model = "ArenaCandelabra",

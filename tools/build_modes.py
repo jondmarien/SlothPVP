@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meshkit import Shape, blob, cells, fbm, grid, hexrgb, lathe, plate, run, smooth, tube, zone
+from meshkit import Shape, blob, cells, fbm, grid, hexrgb, lathe, marks, plate, run, smooth, tube, zone
 
 
 def apple_skin():
@@ -117,75 +117,98 @@ def oil_bolt():
 
 
 def glue_bolt():
-    """A school glue bottle flying nozzle first, squeezed hard enough to trail glue."""
+    """A squeeze bottle of school glue flying nozzle first, with GLUE on both broad faces and a drip at the tip."""
+    word = {
+        "G": [(0.11, 0.15), (0.03, 0.23), (-0.06, 0.21), (-0.12, 0.1), (-0.12, -0.1), (-0.06, -0.21), (0.04, -0.23), (0.12, -0.15), (0.12, -0.01), (0.02, -0.01)],
+        "L": [(-0.1, 0.23), (-0.1, -0.23), (0.11, -0.23)],
+        "U": [(-0.11, 0.23), (-0.11, -0.1), (-0.05, -0.22), (0.05, -0.22), (0.11, -0.1), (0.11, 0.23)],
+        "E": [(0.1, 0.23), (-0.1, 0.23), (-0.1, -0.23), (0.1, -0.23)],
+    }
+    strokes = []
+    for i, c in enumerate("GLUE"):
+        x = (i - 1.5) * 0.35
+        strokes += [(a[0] + x, a[1], b[0] + x, b[1]) for a, b in zip(word[c], word[c][1:])]
+    strokes.append((0.425, 0, 0.6, 0))  # the E's middle bar
 
     def label(p, n, rgb, rough, metal, h, glow):
-        band = np.abs(p[:, 1] + 0.32) < 0.4
-        edge = np.abs(np.abs(p[:, 1] + 0.32) - 0.4) < 0.035
-        a = np.arctan2(p[:, 2], p[:, 0])
-        # A white drop on each side of the label.
-        q = np.minimum(np.abs(a - math.pi / 2), np.abs(a + math.pi / 2)) * 0.68
-        y = p[:, 1] + 0.36
-        drop = np.hypot(q, y) < np.where(y > 0, 0.2 * np.clip(1 - y / 0.34, 0, 1) ** 0.6 + 0.001, 0.2)
-        rgb = np.where(band[:, None], hexrgb("2F6FD0"), rgb)
-        rgb = np.where((edge | (band & drop))[:, None], hexrgb("FFF6DF"), rgb)
-        return rgb, np.where(band, 0.5, rough), metal, h, glow
+        y = p[:, 1] + 0.72
+        band = np.abs(y) < 0.52
+        trim = band & (np.abs(y) > 0.43)
+        rgb = np.where(band[:, None], hexrgb("2467D6"), rgb)
+        rgb = np.where(trim[:, None], hexrgb("F27A3E"), rgb)
+        ink = marks(p[:, 0] * np.sign(p[:, 2]), y, strokes, 0.052) * (np.abs(p[:, 2]) > 0.3)[:, None]
+        return rgb * (1 - ink) + hexrgb("FFFDF4") * ink, np.where(band, 0.42, rough), metal, h, glow
 
-    plastic = zone("F7F3E4", "E9E3D0", rough=0.24, rough2=0.32, pattern="soft", scale=2.5, bump=0.002, paint=label)
-    glue = zone("FFFDF4", "E6E0CE", rough=0.1, rough2=0.18, pattern="soft", scale=2.5, bump=0.004)
-    cap = zone("F27A3E", "D0541E", rough=0.35, pattern="soft", scale=3, bump=0.002)
+    plastic = zone("FBF8EE", "EFEADB", rough=0.24, rough2=0.3, pattern="soft", scale=2.5, bump=0.002, paint=label)
+    glue = zone("FFFEFA", "E4EEF4", rough=0.06, rough2=0.12, pattern="soft", scale=2.5, bump=0.002)
+    cap = zone("F5762F", "DE5A1C", rough=0.34, pattern="soft", scale=3, bump=0.002)
     ahead = (-math.pi / 2, 0, 0)
-    bottle = Shape().add(*lathe([(0, -1.05), (0.5, -1.05), (0.62, -0.96), (0.66, -0.8), (0.66, 0.2), (0.6, 0.42), (0.42, 0.58), (0.34, 0.62), (0, 0.62)], 28), "plastic", rot=ahead)
-    ribs = lambda a, z: 1 + 0.05 * (np.sin(14 * a) > 0) * (z < 0.86)
-    nose = Shape().add(*lathe([(0, 0.6), (0.4, 0.6), (0.42, 0.66), (0.4, 0.84), (0.3, 0.92), (0.13, 1.42), (0.09, 1.46), (0, 1.46)], 28, ribs), "cap", rot=ahead)
-    goo = Shape()
-    goo.add(*blob(0.42, 0.3, 0.42, 1, 14, 8), "glue", at=(0, 1.42, 0))
-    for a, k in ((0.5, 1.0), (2.4, 0.75), (4.3, 0.9)):
-        c, s = math.cos(a), math.sin(a)
-        path = [(c * d, y, s * d) for d, y in ((0.12, 1.3), (0.36, 0.95), (0.62, 0.45), (0.76, -0.3 * k), (0.74, -0.95 * k), (0.62, -1.5 * k))]
-        goo.add(*tube(path, [0.13, 0.15, 0.14, 0.11, 0.07, 0.04], 10), "glue")
-        goo.add(*blob(0.19, 0.3, 0.19, 1, 10, 8), "glue", at=path[-1])
+
+    def oval(a, z):
+        # Wide and flat at the body, round by the neck.
+        b = 0.66 + 0.34 * smooth(0.0, 0.48, np.float64(z))
+        return (np.abs(np.cos(a)) ** 2.5 + np.abs(np.sin(a) / b) ** 2.5) ** (-1 / 2.5)
+
+    side = [(0, -1.5), (0.66, -1.5), (0.78, -1.44), (0.84, -1.3), (0.84, -0.2), (0.82, -0.02), (0.75, 0.16), (0.62, 0.32), (0.47, 0.43), (0.38, 0.5), (0.36, 0.6), (0, 0.6)]
+    bottle = Shape().add(*lathe(side, 40, oval), "plastic", rot=ahead)
+    ribs = lambda a, z: 1 + (0.07 * (np.arange(len(a)) % 4 < 2) if 0.56 < z < 0.84 else 0)
+    nose = Shape().add(*lathe([(0, 0.5), (0.44, 0.5), (0.45, 0.57), (0.45, 0.83), (0.43, 0.9), (0.33, 0.93), (0, 0.93)], 64, ribs), "cap", rot=ahead)
+    nose.add(*lathe([(0, 0.9), (0.31, 0.9), (0.27, 1.02), (0.14, 1.56), (0.15, 1.6), (0.15, 1.67), (0.11, 1.7), (0, 1.7)], 24), "cap", rot=ahead)
+    # A bead of glue swelling over the nozzle and sagging into a heavy drop, with a few drops thrown clear.
+    goo = Shape().add(*blob(0.44, 0.5, 0.46, 1, 18, 12), "glue", at=(0, 1.76, 0))
+    t = np.linspace(0, 1, 16)
+    path = np.column_stack([0 * t, 1.84 - 0.22 * t**2, -0.02 - 0.88 * t])
+    bead = np.interp(t, [0, 0.2, 0.35, 0.5, 0.62, 0.75, 0.86, 0.94, 1], [0.2, 0.2, 0.14, 0.095, 0.1, 0.15, 0.165, 0.12, 0.03])
+    goo.add(*tube(path, bead, 14), "glue")
+    for x, y, z, r in ((0.36, 1.66, 0.2, 0.17), (-0.34, 1.86, 0.12, 0.13), (-0.42, 1.5, -0.24, 0.1)):
+        goo.add(*blob(r, r * 1.3, r, 1, 12, 8), "glue", at=(x, y, z))
     return [
-        dict(name="GlueBolt_Bottle", shape=bottle, zones=dict(plastic=plastic), res=256, tris=2000),
-        dict(name="GlueBolt_Cap", shape=nose, zones=dict(cap=cap), res=128, tris=1000),
-        dict(name="GlueBolt_Goo", shape=goo, zones=dict(glue=glue), res=128, tris=1500),
+        dict(name="GlueBolt_Bottle", shape=bottle, zones=dict(plastic=plastic), res=512, tris=2000),
+        dict(name="GlueBolt_Cap", shape=nose, zones=dict(cap=cap), res=128, tris=2000),
+        dict(name="GlueBolt_Goo", shape=goo, zones=dict(glue=glue), res=128, tris=1500, ao=0),
     ]
+
+
+# A cartoon lightning bolt, point toward +Y, counterclockwise.
+BOLT = np.array([(0.24, -1.6), (-0.84, -1.6), (-0.36, -0.4), (-1.0, -0.4), (0.66, 1.72), (0.2, 0.26), (0.92, 0.26)])[::-1]
+
+
+def inset(o, d):
+    """Move every edge of a counterclockwise outline inward by d."""
+    e = np.roll(o, -1, 0) - o
+    n = np.column_stack([-e[:, 1], e[:, 0]]) / np.linalg.norm(e, axis=1, keepdims=True)
+    before = np.roll(n, 1, 0)
+    return o + d * (n + before) / (1 + (n * before).sum(1, keepdims=True))
+
+
+def lightning():
+    """A solid bolt with chamfered edges, thinning to a point: vertices, faces, and how many faces are edges."""
+    o, i, n = BOLT, inset(BOLT, 0.13), len(BOLT)
+    layers = [(i, -0.32), (o, -0.17), (o, 0.17), (i, 0.32)]
+    v = np.vstack([np.column_stack([q, np.full(n, z)]) for q, z in layers])
+    v[:, 2] *= 1 - 0.8 * np.clip((v[:, 1] - 0.26) / 1.46, 0, 1)
+    f = [(r * n + a, r * n + (a + 1) % n, (r + 1) * n + (a + 1) % n, (r + 1) * n + a) for r in range(3) for a in range(n)]
+    sides = len(f)
+    # The outline is not star shaped, so its caps are cut by hand into two arms and a bridge.
+    for t in ((6, 0, 5), (5, 0, 4), (4, 0, 1), (4, 1, 3), (3, 1, 2)):
+        f += [tuple(3 * n + k for k in t), t[::-1]]
+    return v, f, sides
 
 
 def shocked_bolt():
-    def charge(p, n, rgb, rough, metal, h, glow):
-        d1, d2 = cells(p * 2.2, 33)
-        vein = smooth(0.12, 0.02, d2 - d1)
-        return rgb * (1 - vein[:, None]) + hexrgb("FFFBE0") * vein[:, None], rough, metal, h, np.clip(0.25 + vein, 0, 1)
+    """One big lightning bolt, rolled so its broad face shows from above and from the side. Sparks are Vfx's job."""
 
-    core = zone("FFC928", "E8871A", rough=0.35, pattern="soft", scale=3, bump=0.004, glow=0.3, paint=charge)
-    arc = zone("FFDC41", "FFC21F", rough=0.4, pattern="soft", scale=2, bump=0.001, glow=0.3)
-    body = Shape().add(*blob(0.95, 0.95, 0.95, 1, 24, 14), "core")
-    bolts = Shape()
-    # Three lightning bolts streaming back round the core: flat zigzags with depth, clear from any side.
-    zig = np.array([(-0.12, 1.0), (0.24, 1.0), (0.12, 0.28), (0.34, 0.28), (-0.2, -1.25), (-0.02, -0.1), (-0.26, -0.1)])
-    for a in range(3):
-        t = a * math.tau / 3 + math.pi / 2
-        v, f = zigzag(zig, 0.17)
-        c, s = math.cos(t), math.sin(t)
-        # Stand each bolt off the core, its flat face turned outward.
-        out, side = v[:, 2] + 0.66 - 0.12 * v[:, 1], v[:, 0] * 1.35
-        bolts.add(np.column_stack([out * c - side * s, v[:, 1] - 0.1, out * s + side * c]), f, "arc")
-    return [
-        dict(name="ShockedBolt_Core", shape=body, zones=dict(core=core), res=256, tris=2000),
-        dict(name="ShockedBolt_Arcs", shape=bolts, zones=dict(arc=arc), res=128, tris=1000),
-    ]
+    def heat(p, n, rgb, rough, metal, h, glow):
+        # Hotter toward the point.
+        k = 0.6 * smooth(-1.2, 1.7, p[:, 1])[:, None]
+        return rgb * (1 - k) + hexrgb("FFFBE0") * k, rough, metal, h, glow
 
-
-def zigzag(o, depth):
-    """The bolt outline is not star shaped, so its caps are cut by hand into two arms and a bridge."""
-    n = len(o)
-    v = np.vstack([np.column_stack([o, np.full(n, -depth / 2)]), np.column_stack([o, np.full(n, depth / 2)])])
-    f = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
-    for tri in ((0, 6, 1), (1, 6, 2), (2, 6, 5), (2, 5, 3), (3, 5, 4)):
-        f.append(tri)
-        f.append(tuple(i + n for i in tri[::-1]))
-    return v, f
+    face = zone("FFE34A", "FFD829", rough=0.3, pattern="soft", scale=1.5, bump=0, glow=0.55, paint=heat)
+    edge = zone("FFAE22", "F79A16", rough=0.35, pattern="soft", scale=1.5, bump=0, glow=0.15)
+    v, f, sides = lightning()
+    bolt = Shape().add(v, f, "edge", rot=(0, math.radians(38), 0))
+    bolt.z[sides:] = ["face"] * (len(f) - sides)
+    return [dict(name="ShockedBolt_Core", shape=bolt, zones=dict(face=face, edge=edge), res=256, tris=500)]
 
 
 def main():

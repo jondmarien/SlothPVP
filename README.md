@@ -186,7 +186,7 @@ Francis’s tone: a serious, sinister world against cute, innocent fighters and 
 | Color ramp | 6 PM → 12 AM title-card colors split from per-hour sky gradients. Bright crimson is kept for the Midnight aura; mint is kept for protective states | Proposed, not locked |
 | Sky | One gradient skybox per hour, swapped by the client each round | See below |
 | Style hats, back items and boots | Six sets modelled with PBR maps ([worn preview](docs/m4b/models/style-fit.jpg)); simple parts until they are imported | Draft, waiting for import |
-| Greed apple and Wrath bolts | Modelled: crimson apple that turns gold when it can be picked up; oil drop, glue bottle and lightning bolts. Simple parts until imported | Draft, waiting for import |
+| Greed apple and Wrath bolts | Modelled: crimson apple that turns gold when it can be picked up; oil drop, glue bottle and lightning bolt. Simple parts until imported | Draft, waiting for import |
 | VFX and animation | Weapon arcs at true reach, hit flashes, Style trails, debuff auras, trap door and lava effects, and procedural poses for swings and movement | Draft, needs a Studio pass |
 | ROYALE, grandfather-clock art | Unchanged | Open |
 

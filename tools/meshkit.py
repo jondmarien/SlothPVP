@@ -222,6 +222,17 @@ def cells(p, seed=0):
     return d1, d2
 
 
+def marks(u, v, strokes, width):
+    """Painted lettering: how far each point is inside a set of (u0, v0, u1, v1) strokes, 0-1."""
+    q = np.column_stack([u, v])
+    d = np.full(len(q), 9.0)
+    for a0, b0, a1, b1 in strokes:
+        a, b = np.array([a0, b0]), np.array([a1, b1])
+        t = np.clip(((q - a) @ (b - a)) / max(np.dot(b - a, b - a), 1e-9), 0, 1)
+        d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
+    return smooth(width, width * 0.8, d)[:, None]
+
+
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)

@@ -91,77 +91,62 @@
  },
  "GlueBolt_Bottle": {
   "model": "GlueBolt",
-  "tris": 392,
+  "tris": 800,
   "shells": 1,
   "size": [
-   1.32,
-   1.32,
-   1.67
+   1.68,
+   1.1307,
+   2.1
   ],
   "center": [
    0.0,
    0.0,
-   0.215
+   0.45
   ]
  },
  "GlueBolt_Cap": {
   "model": "GlueBolt",
-  "tris": 336,
-  "shells": 1,
+  "tris": 928,
+  "shells": 2,
   "size": [
-   0.8599,
-   0.861,
-   0.86
+   0.963,
+   0.963,
+   1.2
   ],
   "center": [
    0.0,
-   -0.0105,
-   -1.03
+   0.0,
+   -1.1
   ]
  },
  "GlueBolt_Goo": {
   "model": "GlueBolt",
-  "tris": 976,
-  "shells": 7,
+  "tris": 1348,
+  "shells": 5,
   "size": [
-   1.4463,
-   1.422,
-   3.22
+   0.9104,
+   1.1977,
+   0.5977
   ],
   "center": [
-   0.0533,
-   -0.0912,
-   0.04
+   -0.0131,
+   -0.3139,
+   -1.7361
   ]
  },
  "ShockedBolt_Core": {
   "model": "ShockedBolt",
-  "tris": 624,
+  "tris": 52,
   "shells": 1,
   "size": [
-   0.9419,
-   0.95,
-   0.9419
+   1.7223,
+   1.4537,
+   3.32
   ],
   "center": [
-   0.0,
-   0.0,
-   0.0
-  ]
- },
- "ShockedBolt_Arcs": {
-  "model": "ShockedBolt",
-  "tris": 72,
-  "shells": 3,
-  "size": [
-   1.7557,
-   1.6482,
-   2.25
-  ],
-  "center": [
-   -0.0323,
-   0.0709,
-   0.225
+   -0.0315,
+   0.0228,
+   -0.06
   ]
  }
 }
