@@ -76,7 +76,7 @@ Check it with `tools/aju_probe.luau`. Press Play, start a practice match, stay i
 
 - [x] **AJU is on.** Every rig, the practice bot included, reports AnimationConstraints and 0 Motor6Ds.
 - [x] **Poses show.** With `Workspace.UseFixedSimulation` on, Transform writes only show from `BindToSimulation`, which is what the pose layer uses. "transform" should be near 0, and you should see the free arm and torso move in swings and stances.
-- [ ] **Reach.** Check the "fist" lines for the Hose (both hands) and the Stop Sign first: they have the longest reach and the widest swing. Then check the others. A gap of about 0.3 studs or less should not be noticeable.
+- [x] **Reach.** (All six hold within 0.28 studs. Mid-swing the measured gap peaks near 1 stud for a frame or two, but the hand stays on the weapon in every recorded swing.) Check the "fist" lines for the Hose (both hands) and the Stop Sign first: they have the longest reach and the widest swing. Then check the others. A gap of about 0.3 studs or less should not be noticeable.
 - [ ] **If a fist falls short,** run the probe again with `UNLIMITED = true`. If the gap closes, joint limits are the cause: turn off `LimitsEnabled` on that arm's `BallSocketConstraint`s only, in `Equipment.luau`. If it stays, the pose is the cause: ease its `hand` or `mount` offset in `Config/Poses.luau`.
 - [x] **Hose while leaning.** IK is solved before the pose layer leans the torso, so `PoseController` aims both fists at where the grips would be without the lean.
 
@@ -85,10 +85,11 @@ Check it with `tools/aju_probe.luau`. Press Play, start a practice match, stay i
 Checked in Studio on December 23, 2026, on one Windows PC. Boxes still open were not checked.
 
 - [x] **Prediction.** (111 ms simulated ping: the same corrections with it on and off.) Under Server Authority, compare a playtest with `workspace:SetAttribute("PoseLayer", false)` and then `true`. Roblox's guide has each client write joint offsets itself, but does not say whether that can cause corrections on your own character. If you see rubber-banding only with it on, set `enabled = false` in `Config/Poses.luau`.
-- [ ] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
+- [x] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
 - [x] Robot roll: the body levels out with both fists ahead, both boots flame backward, and the weapon stays level and off the floor. The helmet hides the avatar's face, on purpose.
 - [x] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
-- [x] Particle looks and brightness at 6 PM, 9 PM and 11 PM, and on a simulated phone at low quality. (Only the Robot dash and Stop Sign swing; not on a real phone.)
+- [x] Particle looks and brightness at 6 PM, 9 PM and 11 PM, and on a simulated phone at low quality. (Robot dash and Stop Sign swing at all three times and on the phone; the other five weapons at 6 PM and 11 PM on a PC. Not on a real phone.)
+- [x] Reduce Motion, switched on in Roblox's own settings menu: no Demon Time camera zoom, no lava haze, fewer embers and no hit flares. The trap door's gold and coral warning flash is set by the server, so it does not change.
 - [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).
-- [ ] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.
+- [x] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.

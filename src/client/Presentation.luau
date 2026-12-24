@@ -2,6 +2,7 @@
 local Tween = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local S = require(game.ReplicatedStorage.SlothModules).Config
+local Kit = require(script.Parent.Vfx.Kit)
 local ModeFx = require(script.Parent.Vfx.ModeFx)
 local C, M, G = S.Theme, S.Tuning.Match, S.Grade
 local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
@@ -109,7 +110,7 @@ local function roundPresentation(
 	if index == M.firstDemonTimeRound then
 		ping(0.52)
 		local cam = workspace.CurrentCamera
-		if cam then
+		if cam and not Kit.calm() then
 			local fov = cam.FieldOfView
 			cam.FieldOfView = fov + 12
 			Tween:Create(cam, TweenInfo.new(0.65), { FieldOfView = fov }):Play()
