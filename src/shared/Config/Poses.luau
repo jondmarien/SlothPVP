@@ -128,11 +128,11 @@ local swings: { [string]: PoseMath.Swing } = {
 			joints = { UpperTorso = r(-10, 0, 0), Head = r(6, 0, 0) },
 		},
 		strike = {
-			mount = at(0, 0.1, 0.4, 13, 0, 0),
+			mount = at(0, 0.1, 0.12, 13, 0, 0), -- any further back puts the fists in the chest
 			joints = { UpperTorso = r(14, 0, 0), Head = r(-8, 0, 0) },
 		},
 		follow = {
-			mount = at(0, 0.05, 0.28, 8, 0, 0),
+			mount = at(0, 0.05, 0.08, 8, 0, 0),
 			joints = { UpperTorso = r(9, 0, 0), Head = r(-5, 0, 0) },
 		},
 	},

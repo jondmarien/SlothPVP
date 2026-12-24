@@ -453,6 +453,16 @@ do
 				assert(kits == 1, "re-equipping replaces the kit")
 				local kit = model.Kit
 				assert((kit:FindFirstChild("WeaponMount", true) ~= nil) == (weapon == "Hose"), weapon .. " mount")
+				if weapon == "Hose" then
+					-- A fist each side of the barrel, far enough forward that the forearms clear the chest.
+					for side, x in { Right = 1, Left = -1 } do
+						local goal = model.Humanoid:FindFirstChild("KitIK" .. side).Target.WorldCFrame
+						assert(
+							goal.X * x > 0.3 and goal.Z < -1.2,
+							side .. " arm stays out of the chest: " .. tostring(goal)
+						)
+					end
+				end
 				if weapon == "Cymbals" then
 					-- One in each hand, each on its own side, with a mirrored goal for the left fist.
 					for side, x in { Right = 1, Left = -1 } do

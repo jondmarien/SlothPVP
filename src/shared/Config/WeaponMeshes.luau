@@ -6,7 +6,7 @@
 -- Fighters hold weapons in the usual Roblox tool pose: arm raised in front, the weapon in the fist at the hand's
 -- grip attachment. In that pose the attachment's axes match the character's: +Y up, -Z forward.
 -- `grip` is the point in the model that sits in the fist, and `turn` rotates the model into that frame.
--- A two-hander is welded to the root instead, its grip `at` that offset, and each hand reaches for a grip mesh.
+-- A two-hander is welded to the root instead, its grip `at` that offset, and each hand reaches for a point in the model.
 -- A `pair` puts one part in each fist instead: every fist gets its own copy of the `bar`, with its part `inset` studs
 -- inwards of it. `at` is the right fist's place from the root, and the left one mirrors it.
 export type Pair = { Right: string, Left: string, bar: string, inset: number, at: CFrame }
@@ -14,7 +14,7 @@ export type Hold = {
 	grip: Vector3,
 	turn: CFrame,
 	at: Vector3?,
-	hands: { Right: string, Left: string }?,
+	hands: { Right: Vector3, Left: Vector3 }?,
 	pair: Pair?,
 }
 
@@ -43,11 +43,15 @@ return table.freeze({
 			at = CFrame.new(0.85, 0.2, -1.3) * CFrame.Angles(0, math.rad(-25), 0),
 		},
 	},
-	-- Two-hander at chest height: rear pistol grip in the right fist, forward grip in the left, tank behind.
+	-- Two-hander, held like a water cannon: a fist on each side of the barrel, tank behind. The two grips under it are in
+	-- line, which puts the right forearm through the chest or the front one out of the left arm's reach.
 	Hose = {
-		grip = Vector3.new(0, -0.51, 0.53),
+		grip = Vector3.new(0, 0, 0.5),
 		turn = forward,
-		at = Vector3.new(-0.15, -0.2, -0.5), -- no further out: a standard R15 arm only reaches 2 studs
-		hands = { Right = "Hose_Grip", Left = "Hose_ForwardGrip" },
+		at = Vector3.new(0, 0.15, -1.3),
+		hands = {
+			Right = Vector3.new(-0.44, -0.1, 0.5),
+			Left = Vector3.new(0.44, -0.1, 0.5),
+		},
 	},
 } :: { [string]: Hold })

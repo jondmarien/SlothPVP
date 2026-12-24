@@ -176,7 +176,8 @@ local function equip(character: Model, style: string, weapon: string)
 		then root.CFrame * CFrame.new(hold.at :: Vector3)
 		elseif fist then fist.WorldCFrame
 		else hand.CFrame
-	mesh:PivotTo(seat * hold.turn * CFrame.new(-hold.grip))
+	local origin = seat * hold.turn * CFrame.new(-hold.grip)
+	mesh:PivotTo(origin)
 	local inLeft: { [Instance]: boolean } = {}
 	if pair then
 		local bar = mesh:FindFirstChild(pair.bar, true) :: BasePart
@@ -263,11 +264,8 @@ local function equip(character: Model, style: string, weapon: string)
 		end
 	end
 	if twoHanded then
-		for side, gripName in hold.hands :: { [string]: string } do
-			local part = mesh:FindFirstChild(gripName, true) :: BasePart?
-			if part then
-				reach(side, part, CFrame.new(part.Position) * root.CFrame.Rotation)
-			end
+		for side, point in hold.hands :: { [string]: Vector3 } do
+			reach(side, carrier :: BasePart, CFrame.new(origin * point) * root.CFrame.Rotation)
 		end
 	elseif pair then
 		reach("Right", root, root.CFrame * pair.at)

@@ -73,7 +73,7 @@ local function reach(side: string, fist: CFrame): { [string]: CFrame }
 	}
 end
 
--- Where each fist is for a weapon pose: the one-handed hold, or both Hose grips read off its mesh.
+-- Where each fist is for a weapon pose: the one-handed hold, or both sides of the Hose.
 local HOLD = CFrame.new(1, 0.45, -1.7) -- Equipment's one-handed hold
 local function fists(id: string, pose: any): { [string]: CFrame }
 	local hold = S.WeaponMeshes[id]
@@ -85,21 +85,10 @@ local function fists(id: string, pose: any): { [string]: CFrame }
 		return { Right = HOLD * hand }
 	end
 	local out = {}
-	local meshes = Storage:FindFirstChild("WeaponMeshes")
-	local model = meshes and meshes:FindFirstChild(id) :: Model?
-	if not model then
-		warn(
-			`ServerStorage.WeaponMeshes.{id} is missing, so its clips have no arms. Sync with Rojo and run this again.`
-		)
-	end
-	for side, name in hold.hands do
-		local grip = model and model:FindFirstChild(name, true)
-		if model and grip and grip:IsA("BasePart") then
-			local inModel = model:GetPivot():ToObjectSpace(grip.CFrame).Position
-			local at = CFrame.new(hold.at) * hold.turn * CFrame.new(inModel - hold.grip)
-			local moved = pose.mount or CFrame.identity
-			out[side] = CFrame.new(moved * at.Position) * moved.Rotation
-		end
+	local moved = pose.mount or CFrame.identity
+	for side, point in hold.hands do
+		local at = CFrame.new(hold.at) * hold.turn * CFrame.new(point - hold.grip)
+		out[side] = CFrame.new(moved * at.Position) * moved.Rotation
 	end
 	return out
 end
