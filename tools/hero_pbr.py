@@ -31,39 +31,38 @@ TEX = SOURCE / "hero" / "textures"
 GAP = 0.01
 
 
-def courses(p, height, width):
-    """Ashlar joints: distance in studs to the nearest mortar line, plus a random tone per block."""
-    row = np.floor(p[:, 2] / height)
-    along = p[:, 0] + p[:, 1] + (row % 2) * width / 2
-    col = np.floor(along / width)
-    d = np.minimum(np.abs((p[:, 2] / height + 0.5) % 1 - 0.5) * height, np.abs((along / width + 0.5) % 1 - 0.5) * width)
-    tone = noise(np.column_stack([row * 7.3, col * 3.7, row + col]) + 0.5, 77)
+def courses(p, first, pitch, count):
+    """The grooves carved round both piers, `count` of them, `pitch` studs apart from height `first`: distance to the
+    nearest, plus a random tone per block. Only these are painted: any other joint would cut across the mouldings."""
+    at = (p[:, 2] - first) / pitch
+    d = np.abs(at - np.clip(np.round(at), 0, count - 1)) * pitch
+    row = np.clip(np.floor(at) + 1, 0, count)
+    tone = noise(np.column_stack([row * 7.3, np.sign(p[:, 0]) * 3.7, row]) + 0.5, 77)
     return d, tone
 
-
 def limestone(p, n, rgb, rough, metal, h, glow):
-    d, tone = courses(p, 2.05, 3.1)
+    d, tone = courses(p, 2.6, 1.45, 9)
     wear = fbm(p * 0.9, 4, 12)
-    joint = smooth(0.11, 0.03, d + 0.05 * (wear - 0.5))
+    joint = smooth(0.12, 0.03, d + 0.05 * (wear - 0.5))
     rgb = rgb * (0.86 + 0.28 * tone[:, None])
     grime = smooth(3.5, -0.5, p[:, 2] + 2.5 * (wear - 0.5))[:, None]
     rgb = rgb * (1 - 0.4 * grime) + hexrgb("4B4F3E") * 0.25 * grime
     rgb = rgb * (1 - 0.5 * joint[:, None])
-    return rgb, np.clip(rough + 0.08 * joint, 0, 1), metal, h - 0.07 * joint, glow
+    return rgb, np.clip(rough + 0.08 * joint, 0, 1), metal, h - 0.02 * joint, glow
 
 
 def royal_marble(p, n, rgb, rough, metal, h, glow):
-    d, tone = courses(p, 4.15, 6.2)
+    d, tone = courses(p, 2.8, 1.5, 11)
     q = p * 0.32
     warp = np.column_stack([fbm(q + k * 9, 4, 40 + k) for k in range(3)]) * 2.2
-    vein = smooth(0.075, 0.0, np.abs(fbm(q + warp, 4, 50) - 0.5))
-    fine = smooth(0.03, 0.0, np.abs(fbm(q * 2.6 + warp, 4, 60) - 0.5)) * 0.6
-    gold = np.maximum(vein, fine) * smooth(0.35, 0.6, fbm(q * 0.8, 2, 70))
+    vein = smooth(0.022, 0.0, np.abs(fbm(q + warp, 4, 50) - 0.5))
+    fine = smooth(0.012, 0.0, np.abs(fbm(q * 2.6 + warp, 4, 60) - 0.5)) * 0.4
+    gold = np.maximum(vein, fine) * smooth(0.42, 0.62, fbm(q * 0.8, 2, 70)) * 0.6
     rgb = rgb * (0.85 + 0.3 * tone[:, None])
-    rgb = rgb * (1 - gold[:, None]) + hexrgb("E0B75A") * gold[:, None]
-    joint = smooth(0.07, 0.02, d)
+    rgb = rgb * (1 - gold[:, None]) + hexrgb("B98F45") * gold[:, None]
+    joint = smooth(0.09, 0.03, d)
     rgb = rgb * (1 - 0.6 * joint[:, None])
-    return rgb, rough * (1 - 0.3 * gold) + 0.3 * joint, np.clip(gold * 0.9, 0, 1), h - 0.05 * joint + 0.004 * gold, glow
+    return rgb, rough * (1 - 0.3 * gold) + 0.3 * joint, np.clip(gold * 0.9, 0, 1), h - 0.02 * joint + 0.004 * gold, glow
 
 
 def porcelain(p, n, rgb, rough, metal, h, glow):

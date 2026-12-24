@@ -31,7 +31,8 @@ local function releases(root: BasePart, id: string, reach: number)
 	local from =
 		Kit.facing(if muzzle then muzzle.Position else (facing * CFrame.new(0, 0, -2)).Position, facing.LookVector)
 	if id == "FeatherDuster" then
-		Kit.burst("Feathers", from)
+		-- Out where it lands: the duster itself is still overhead when the hit is checked.
+		Kit.burst("Feathers", Kit.facing((facing * CFrame.new(0, 1, -reach * 0.45)).Position, facing.LookVector))
 	elseif id == "Cymbals" then
 		Kit.burst("Ring", from, 1)
 		Kit.flare(from.Position, C.gold, 12, 2, 0.25)

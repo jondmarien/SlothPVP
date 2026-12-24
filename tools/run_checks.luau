@@ -154,6 +154,18 @@ local function count(stage: any, name: string): number
 	end
 	return n
 end
+env.WORLD = env.Instance.new("Folder")
+-- Welds do nothing here, as in the engine outside the workspace: only a whole-model move brings every part along.
+roblox.implementMethod("Model", "PivotTo", function(model: any, cf: any)
+	local base = model.PrimaryPart
+	local by = if base then cf * (base.CFrame * base.PivotOffset):Inverse() else cf
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CFrame = by * p.CFrame
+			p.Position = p.CFrame.Position
+		end
+	end
+end)
 -- Stand-in imports: right names, deliberately at twice the built size to exercise the scale fix.
 local function import(set: string, prefix: string)
 	local folder = storage[set] or New("Folder")
@@ -163,6 +175,7 @@ local function import(set: string, prefix: string)
 			local p = New("MeshPart")
 			p.Name = mesh
 			p.Size = entryData.size * 2
+			p.CFrame = env.CFrame.Angles(0, math.pi, 0)
 			p.Parent = folder
 		end
 	end
@@ -178,6 +191,8 @@ local function greed()
 	mode:Tick(clock)
 	local apple = stage:FindFirstChild("Apple")
 	assert(apple and apple:HasTag("VfxApple") and apple:GetAttribute("Armed") == false, "an apple drops unarmed")
+	local leaf = apple.Apple_Leaf.CFrame.Position - apple.Apple_Body.CFrame.Position
+	assert(leaf.Magnitude < 3, "the leaf drops with its apple")
 	local gilded = apple:FindFirstChild("Apple_BodyArmed")
 	assert(not gilded or (gilded.Transparency == 1 and apple.Apple_Body.Transparency == 0), "falls in its red skin")
 	local high = apple.PrimaryPart.CFrame.Position.Y
@@ -318,14 +333,6 @@ do
 		end,
 	}
 	New = env.Instance.new
-	roblox.implementMethod("Model", "PivotTo", function(model: any, cf: any)
-		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.CFrame = cf * p.CFrame
-				p.Position = p.CFrame.Position
-			end
-		end
-	end)
 	roblox.implementMethod("Model", "GetBoundingBox", function()
 		return I, V3.new(18, 20, 5)
 	end)
@@ -413,6 +420,7 @@ do
 					storage[set] = storage[set] or New("Folder")
 					local p = New("MeshPart")
 					p.Name, p.Size, p.PivotOffset = mesh, entryData.size, I
+					p.CFrame = env.CFrame.Angles(0, math.pi, 0)
 					p.Parent = storage[set]
 				end
 			end
@@ -422,8 +430,19 @@ do
 		for style in S.Styles do
 			for weapon in S.Weapons do
 				local model = body()
+				for _, kind in { "Hair", "Hat", "Face" } do
+					local own = New("Accessory")
+					own.Name, own.AccessoryType, own.Parent = kind, env.Enum.AccessoryType[kind], model
+				end
 				equip(model, style, weapon)
 				equip(model, style, weapon)
+				for _, kind in { "Hair", "Hat" } do
+					assert(
+						(model:FindFirstChild(kind) == nil) == imported,
+						`{style} hat replaces the player's own {kind}`
+					)
+				end
+				assert(model:FindFirstChild("Face"), "other accessories stay")
 				local kits = 0
 				for _, child in model:GetChildren() do
 					kits += if child.Name == "Kit" then 1 else 0
@@ -435,6 +454,7 @@ do
 					local hat = kit:FindFirstChild(style .. "_Hat")
 					local low, high = span(hat)
 					assert(low < 5.2 and high > 5.2, style .. " hat wraps the top of the head")
+					assert(hat.CFrame.LookVector.Z > 0.99, style .. " hat keeps the turn its import needs")
 					local boots = 0
 					for _, p in kit:GetChildren() do
 						if p.Name == style .. "_Boot" then
@@ -467,9 +487,19 @@ do
 			candles += if p.Name == "Candle" then 1 else 0
 		end
 		assert(candles == 16 * 6, "ARENA candles stay parts: " .. candles)
-		for _, id in { "Obby", "Royale" } do
-			stage.use(id)
+		stage.use("Obby")
+		local royale = stage.use("Royale")
+		local function marked(): number
+			local n = 0
+			for _, p in royale.model:GetChildren() do
+				n += if p:GetAttribute("Crumbling") then 1 else 0
+			end
+			return n
 		end
+		royale.tick(S.Tuning.Royale.firstCrumbleSeconds - 1)
+		assert(marked() == S.Tuning.Arena.segments, "only the ring about to crumble is marked: " .. marked())
+		royale.tick(S.Tuning.Royale.firstCrumbleSeconds)
+		assert(marked() == 0, "a crumbled ring is not")
 		stage.teardown()
 	end
 	print("Equipment and stage checks passed: 6 styles x 6 weapons, before and after import")
@@ -870,6 +900,35 @@ do
 		ModeFx.trapDoor(state)
 		frames(0.3)
 	end
+	-- Reduce Motion holds the flashing door on coral, only while it is neon, and leaves it alone otherwise.
+	local plate = New("Part")
+	plate.Name, plate.Parent = "Trap Door", arena
+	for _, calm in { false, true } do
+		services.GuiService.ReducedMotionEnabled = calm
+		plate.Color, plate.Material = S.Theme.gold, env.Enum.Material.Neon
+		frames(0.1)
+		assert(plate.Color == (if calm then S.Theme.coral else S.Theme.gold), "Reduce Motion steadies the trap door")
+		plate.Color, plate.Material = S.Theme.cream, env.Enum.Material.SmoothPlastic
+		frames(0.1)
+		assert(plate.Color == S.Theme.cream, "and lets go of it when the warning ends")
+	end
+	-- It also holds the blinking ROYALE ring lit, even through a dark blink, and puts the floor colour back afterwards.
+	local royale, ring = New("Model"), New("Part")
+	local floor = S.Theme.stages.Royale.floor
+	royale.Name, ring.Parent, royale.Parent = "ROYALE", royale, world
+	for _, calm in { false, true } do
+		services.GuiService.ReducedMotionEnabled = calm
+		ring.Color, ring.Material = floor, env.Enum.Material.SmoothPlastic
+		ring:SetAttribute("Crumbling", floor)
+		frames(0.1)
+		local lit = ring.Color == S.Theme.stages.Royale.crumble and ring.Material == env.Enum.Material.Neon
+		assert(lit == calm, "Reduce Motion holds the crumbling ring lit")
+		ring:SetAttribute("Crumbling", nil)
+		frames(0.1)
+		assert(ring.Color == floor and ring.Material == env.Enum.Material.SmoothPlastic, "and then lets go of it")
+	end
+	royale:Destroy()
+	services.GuiService.ReducedMotionEnabled = false
 	local rim = effects()
 	obby.Parent = world
 	frames(0.2)
@@ -953,6 +1012,7 @@ do
 	for _, name in S.Clock.parts do
 		local p = New("MeshPart")
 		p.Name, p.Size = name, S.MeshManifest[name].size * 2 -- an import at double size is put right
+		p.CFrame = env.CFrame.Angles(0, math.pi, 0) -- and a stored half turn, from Open Cloud, is kept
 		p.Parent = folder
 	end
 	local function pixel(at: any): any
@@ -978,7 +1038,10 @@ do
 		pixel(clockModel.Clock_HourHand.CFrame.Position), pixel(clockModel.Clock_MinuteHand.CFrame.Position)
 	assert(hourAt.X < dial.X - 2 and math.abs(hourAt.Y - dial.Y) < 1, `nine o'clock: {hourAt} from {dial}`)
 	assert(minuteAt.Y < dial.Y - 4 and math.abs(minuteAt.X - dial.X) < 2.5, `on the hour: {minuteAt} from {dial}`)
-	assert(clockModel.Clock_Case.CFrame.LookVector:Dot(cam.CFrame.LookVector) < -0.85, "it faces the camera")
+	assert(
+		case.CFrame.LookVector:Dot(cam.CFrame.LookVector) > 0.85,
+		"it keeps the half turn that makes it face the camera"
+	)
 	-- A second round starting early replaces it, and it cleans up after itself.
 	Clock.show(screen, 300, gold, 1.5)
 	local count = 0

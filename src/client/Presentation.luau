@@ -2,6 +2,7 @@
 local Tween = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local S = require(game.ReplicatedStorage.SlothModules).Config
+local Kit = require(script.Parent.Vfx.Kit)
 local ModeFx = require(script.Parent.Vfx.ModeFx)
 local Clock = require(script.Parent.Clock)
 local C, M, G = S.Theme, S.Tuning.Match, S.Grade
@@ -110,7 +111,7 @@ local function roundPresentation(
 	if index == M.firstDemonTimeRound then
 		ping(0.52)
 		local cam = workspace.CurrentCamera
-		if cam then
+		if cam and not Kit.calm() then
 			local fov = cam.FieldOfView
 			cam.FieldOfView = fov + 12
 			Tween:Create(cam, TweenInfo.new(0.65), { FieldOfView = fov }):Play()
@@ -187,10 +188,10 @@ local function drawn(parent: Frame, tall: number, angle: number, seconds: number
 	Tween:Create(pendulum, beat, { Rotation = 18 }):Play()
 end
 
--- The hour hand ticks to this round's hour while the pendulum swings, and the title card appears beside the clock in the
--- round's colour. Midnight is black text with a crimson aura. Client only; it never decides gameplay timing (the
+-- The hour hand ticks to this round's hour while the pendulum swings, and the mode's icon and title card appear beside the
+-- clock, the title in the round's colour. Midnight is black text with a crimson aura. Client only; it never decides gameplay timing (the
 -- server's Intro phase does).
-local function cutscene(screen: ScreenGui, index: number, title: string)
+local function cutscene(screen: ScreenGui, index: number, title: string, image: string)
 	local seconds = M.cutsceneSeconds
 	local l = S.Clock.layout(screen.AbsoluteSize.X, screen.AbsoluteSize.Y)
 	local root = Instance.new("Frame")
@@ -208,7 +209,7 @@ local function cutscene(screen: ScreenGui, index: number, title: string)
 	local card = Instance.new("TextLabel")
 	card.Name = "TitleCard"
 	card.AnchorPoint = Vector2.new(0, 0.5)
-	card.Position = UDim2.new(0.5, l.titleX, 0.5, 0)
+	card.Position = UDim2.new(0.5, l.titleX, l.titleY, 0)
 	card.Size = UDim2.fromOffset(l.titleWidth, l.titleHeight)
 	card.BackgroundTransparency = 1
 	card.FontFace = C.fonts.display
@@ -226,8 +227,18 @@ local function cutscene(screen: ScreenGui, index: number, title: string)
 		card.TextStrokeColor3 = C.ink
 		card.TextStrokeTransparency = 0.4
 	end
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "ModeIcon"
+	icon.AnchorPoint = Vector2.new(0.5, 1)
+	icon.Position = UDim2.new(0.5, l.titleX + l.titleWidth / 2, l.titleY, -l.titleHeight / 2)
+	icon.Size = UDim2.fromOffset(l.icon, l.icon)
+	icon.BackgroundTransparency = 1
+	icon.Image = image
+	icon.ImageTransparency = 1
+	icon.Parent = root
 	root.Parent = screen
 	Tween:Create(card, TweenInfo.new(seconds * 0.3), { TextTransparency = 0 }):Play()
+	Tween:Create(icon, TweenInfo.new(seconds * 0.3), { ImageTransparency = 0 }):Play()
 	ping(if index > M.rounds then 0.4 else 0.8)
 	task.delay(seconds + 0.25, function()
 		root:Destroy()

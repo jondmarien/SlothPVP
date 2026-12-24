@@ -3,9 +3,9 @@
 -- ServerStorage.StyleMeshes (assets/models/StyleMeshes/*.rbxm) and welds them on; a Style whose meshes have not
 -- been imported yet keeps its simple part props.
 --
--- `limb` is the R15 part it hangs from and `at` the attachment in that part. `fit` scales it to the avatar: "head" and
--- "limb" compare the part's width with the 1.2 stud head or `width` the mesh was modelled for, and "foot" also stretches
--- it to the foot's length. Sizes and origins come from MeshManifest.
+-- `limb` is the R15 part it hangs from and `at` the attachment in that part (its top centre if there is none).
+-- `fit` scales it to the avatar: "head" and "limb" compare the part's width with the 1.2 stud head or `width` the mesh
+-- was modelled for, and "foot" also stretches it to the foot's length. Sizes and origins come from MeshManifest.
 export type Item = {
 	mesh: string,
 	limb: string,
@@ -33,8 +33,9 @@ return table.freeze({
 	Caveman = {
 		hat("Caveman_Hat"),
 		back("Caveman_Cape"),
-		{ mesh = "Caveman_Pauldron", limb = "LeftUpperArm", at = "LeftShoulderAttachment", fit = "limb", width = 1 },
-		{ mesh = "Caveman_Pauldron", limb = "RightUpperArm", at = "RightShoulderAttachment", fit = "limb", width = 1 },
+		-- No attachment: slim avatars keep theirs outside the arm, and the pads would float.
+		{ mesh = "Caveman_Pauldron", limb = "LeftUpperArm", fit = "limb", width = 1 },
+		{ mesh = "Caveman_Pauldron", limb = "RightUpperArm", fit = "limb", width = 1 },
 		boots("Caveman_Boot"),
 	},
 } :: { [string]: { Item } })

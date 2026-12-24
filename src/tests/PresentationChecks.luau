@@ -155,6 +155,7 @@ return function(Modules: any): string
 		check(-l.clockX + 0.23 * l.height < w / 2, `the clock fits on {w} x {h}`)
 		check(l.titleX + l.titleWidth < w / 2, `the title fits on {w} x {h}`)
 		check(l.clockX + 0.23 * l.height < l.titleX, "the title clears the clock")
+		check(l.titleY * l.height - l.titleHeight / 2 - l.icon >= 0, "the icon stays level with the clock")
 	end
 	for _, name in S.Clock.parts do
 		check(S.MeshManifest[name] and S.MeshManifest[name].model == S.Clock.model, name .. " is in the manifest")

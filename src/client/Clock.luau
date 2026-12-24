@@ -1,6 +1,7 @@
 --!strict
 -- The round's grandfather clock: the real model, floated in the world just in front of the camera so it takes the hour's
 -- light, and sized by its share of the screen so it is never too big on a phone. Client only and purely for show.
+-- A part keeps its template's rotation: Open Cloud imports face backward, so their .rbxm files store a half turn.
 -- `Clock.show` returns false until the meshes are imported (assets/models/ClockMeshes), and Presentation draws a flat one.
 local Run = game:GetService("RunService")
 local Tween = game:GetService("TweenService")
@@ -131,7 +132,10 @@ function Clock.show(screen: ScreenGui, angle: number, color: Color3, seconds: nu
 		}
 		for name, p in parts do
 			p.Size = Manifest[name].size * scale
-			p.CFrame = base * Clock.moved(name, pose, scale) * CFrame.new(Manifest[name].center * scale)
+			p.CFrame = base
+				* Clock.moved(name, pose, scale)
+				* CFrame.new(Manifest[name].center * scale)
+				* source[name].CFrame.Rotation
 		end
 	end
 	step()

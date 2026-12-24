@@ -87,7 +87,7 @@ local function follow(rig: Rig, s: FighterState.State, now: number)
 			-- Out of the nozzles behind the heel, along the sole: the dash pose turns that to face backward.
 			local heel = foot.CFrame * CFrame.new(0, -foot.Size.Y / 2, foot.Size.Z * 0.68)
 			jet.at.WorldCFrame = Kit.facing(heel.Position, -heel.UpVector + back * 0.5)
-			jet.light.Brightness = 2.2 + math.noise(now * 20, jet.at.WorldCFrame.X) * 1.4
+			jet.light.Brightness = 0.7 + math.noise(now * 20, jet.at.WorldCFrame.X) * 0.4
 		end
 		jet.flame.Enabled = on
 		jet.light.Enabled = on and not Kit.calm()

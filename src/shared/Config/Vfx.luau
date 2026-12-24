@@ -11,7 +11,6 @@ local TEX = table.freeze({
 	spark = "rbxasset://textures/particles/sparkles_main.dds",
 	smoke = "rbxasset://textures/particles/smoke_main.dds",
 	fire = "rbxasset://textures/particles/fire_main.dds",
-	ember = "rbxasset://textures/particles/fire_sparks_main.dds",
 	glow = "rbxasset://textures/particles/forcefield_glow_main.dds",
 	vortex = "rbxasset://textures/particles/forcefield_vortex_main.dds",
 	ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
@@ -464,7 +463,7 @@ local looks: { [string]: Look } = {
 	},
 	-- Stages
 	DoorEmbers = {
-		texture = TEX.ember,
+		texture = TEX.spark,
 		color = C.gold,
 		color2 = C.coral,
 		rate = 5,
@@ -503,7 +502,7 @@ local looks: { [string]: Look } = {
 		lit = 0.5,
 	},
 	LavaEmbers = {
-		texture = TEX.ember,
+		texture = TEX.spark,
 		color = LAVA_HOT,
 		color2 = C.gold,
 		rate = 9,
@@ -564,6 +563,7 @@ local styles: { [string]: StyleFx } = {
 			spread = 7,
 			light = 1,
 			lit = 0,
+			locked = true, -- or the dash outruns its own flame
 		},
 		trail = C.robot.lens,
 		clear = 0.7,

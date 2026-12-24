@@ -17,7 +17,7 @@ local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])):
 	local at: CFrame
 	if item.fit == "foot" then
 		-- Boots stretch to the foot's own width and length; their sole meets its underside.
-		k = v(math.clamp(size.X, 0.6, 1.4), math.clamp(size.X, 0.7, 1.15), math.clamp(size.Z, 0.6, 1.6))
+		k = v(math.clamp(size.X, 0.4, 1.4), math.clamp(size.X, 0.7, 1.15), math.clamp(size.Z, 0.6, 1.6))
 		at = CFrame.new(0, -size.Y / 2, 0)
 	else
 		k *= math.clamp(size.X / (if item.fit == "head" then HEAD else item.width or size.X), 0.75, 1.3)
@@ -27,9 +27,18 @@ local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])):
 	end
 	local entry = Manifest[item.mesh]
 	mesh.Size = entry.size * k
-	mesh.CFrame = limb.CFrame * at * CFrame.new(entry.center * k)
+	mesh.CFrame = limb.CFrame * at * CFrame.new(entry.center * k) * mesh.CFrame.Rotation
 	mesh.Parent = kit
 	Props.weld(limb, mesh)
+	if item.fit == "head" then
+		-- Big hair pokes through every Style hat, so the player's own hair and hats make way. Respawning brings them back.
+		for _, a in character:GetChildren() do
+			local kind = a:IsA("Accessory") and a.AccessoryType
+			if kind == Enum.AccessoryType.Hair or kind == Enum.AccessoryType.Hat then
+				a:Destroy()
+			end
+		end
+	end
 	return true
 end
 local function equip(character: Model, style: string, weapon: string)
@@ -218,6 +227,16 @@ local function equip(character: Model, style: string, weapon: string)
 		ik.EndEffector = grip
 		ik.Target = target
 		ik.Parent = humanoid
+	end
+	-- Avatar joint limits stop the fists short of a two-hander's grips, so arms holding one go without them.
+	for _, side in { "Right", "Left" } do
+		for _, limb in { "UpperArm", "LowerArm", "Hand" } do
+			local part = character:FindFirstChild(side .. limb)
+			local socket = part and part:FindFirstChildWhichIsA("BallSocketConstraint")
+			if socket then
+				socket.LimitsEnabled = not twoHanded
+			end
+		end
 	end
 	if twoHanded then
 		for side, gripName in hold.hands :: { [string]: string } do

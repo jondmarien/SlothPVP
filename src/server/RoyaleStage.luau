@@ -40,6 +40,7 @@ function Royale.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Sta
 			if p.Name == "Ring" then
 				p.Color = ring.color
 				p.Material = Enum.Material.SmoothPlastic
+				p:SetAttribute("Crumbling", nil)
 			end
 		end
 	end
@@ -60,6 +61,8 @@ function Royale.build(kit: Types.StageKit, spawn: (number) -> CFrame): Types.Sta
 					if p.Name == "Ring" then
 						p.Color = if flash then palette.crumble else ring.color
 						p.Material = if flash then Enum.Material.Neon else Enum.Material.SmoothPlastic
+						-- Marks the warning through the dark half of the blink, with the colour to go back to.
+						p:SetAttribute("Crumbling", ring.color)
 					end
 				end
 			end

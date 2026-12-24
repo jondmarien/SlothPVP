@@ -289,8 +289,42 @@ function ModeFx.trapDoor(state: string)
 	end
 end
 local function updateDoor(now: number)
+	local calm = Kit.calm()
 	for i, l in door.lights do
-		l.Brightness = if door.state == "WARNING" then 1.5 + 1.5 * math.sin(now * 9 + i * 0.4) else 0
+		local pulse = if calm then 0 else math.sin(now * 9 + i * 0.4)
+		l.Brightness = if door.state == "WARNING" then 1.5 + 1.5 * pulse else 0
+	end
+	-- The server flashes the whole door gold and coral, in neon only while it warns. Reduce Motion holds it on coral.
+	if calm then
+		local arena = workspace:FindFirstChild("ARENA")
+		local plate = arena and arena:FindFirstChild("Trap Door")
+		if plate and plate:IsA("BasePart") and plate.Material == Enum.Material.Neon then
+			plate.Color = C.coral
+		end
+	end
+end
+
+-- ROYALE: the server blinks the ring that is about to crumble. Reduce Motion holds it lit, then puts its colour back
+-- here: if the warning ended on a dark blink, the server has no change left to send.
+local held: { [BasePart]: Color3 } = {}
+local function updateRing()
+	local calm = Kit.calm()
+	for p, color in held do
+		if not calm or not p:IsDescendantOf(workspace) or not p:GetAttribute("Crumbling") then
+			p.Color, p.Material = color, Enum.Material.SmoothPlastic
+			held[p] = nil
+		end
+	end
+	local royale = calm and workspace:FindFirstChild("ROYALE")
+	if not royale then
+		return
+	end
+	for _, p in royale:GetChildren() do
+		local color = p:GetAttribute("Crumbling")
+		if color and p:IsA("BasePart") then
+			held[p] = color
+			p.Color, p.Material = C.stages.Royale.crumble, Enum.Material.Neon
+		end
 	end
 end
 
@@ -332,6 +366,7 @@ function ModeFx.update()
 	updateProps(now)
 	updateAuras(now)
 	updateDoor(now)
+	updateRing()
 	setLava(workspace:FindFirstChild("OBBY") ~= nil)
 	if door.state ~= "CLOSED" and not workspace:FindFirstChild("ARENA") then
 		ModeFx.trapDoor("CLOSED")
