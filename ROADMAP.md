@@ -19,6 +19,7 @@
 
 - **Francis (Dec 17, 2026):** ARENA trap door spans 60% of the stage diameter (radius 36 on the radius-60 stage). ROYALE: ring-outs respawn on the edge of what remains; the outer 60% of the diameter crumbles, shrinking the playable radius from 60 to 24. Both provisional until playtesting.
 - **Francis (Dec 17, 2026), loser-picks:** games can be played more than once. A player just can't pick the same game as their own most recent pick: if Player A picks Greed, Player B can pick Greed next round. Implemented in M2 (a pick is a base game, so Wrath and its Demon variant Pride count as the same pick).
+- **Jon (Dec 24, 2026):** the sixth Style is now **Robot**, replacing the one in Francis's spec below. Same stats; its roll uses boot thrusters like Astroboy.
 - **Hubris mode Robux subscription pass — Decided (Jon, 2026-12-17):** the Robux subscription pass for Hubris mode does **not** clash with the "never sell queue or ranked access" guardrail.
   - **Still to decide for Hubris:** the Hubris **debuff design**, the **pass price**, and the **Sins access duration**.
 

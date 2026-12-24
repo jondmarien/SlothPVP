@@ -71,7 +71,7 @@ Speed is measured in studs per second, roll distance in studs and stamina drain 
 
 | Style | Speed | Roll distance | Drain | Roll |
 | --- | ---: | ---: | ---: | --- |
-| Unicycle | 24 | 10 | 17 | Short barrel roll |
+| Robot | 24 | 10 | 17 | Short dash on its boot thrusters, like Astroboy |
 | Hedgehog | 24 | 16 | 25 | Spin dash |
 | Astronaut | 16 | 24 | 17 | Long, low-gravity roll |
 | Wizard | 20 | 24 | 25 | Quick shift with a brief fade |
@@ -185,7 +185,7 @@ Francis’s tone: a serious, sinister world against cute, innocent fighters and 
 | Typography | Gothic display (Grenze Gotisch) for title cards; serif (Merriweather) everywhere else. Set as `FontFace` in Theme | Locked. Phone legibility of the serif is still to check |
 | Color ramp | 6 PM → 12 AM title-card colors split from per-hour sky gradients. Bright crimson is kept for the Midnight aura; mint is kept for protective states | Proposed, not locked |
 | Sky | One gradient skybox per hour, swapped by the client each round | See below |
-| Style hats, gear and boots | Six sets modelled with PBR maps ([worn preview](docs/m4b/models/style-fit.jpg)); simple parts until they are imported | Draft, waiting for import |
+| Style hats, back items and boots | Six sets modelled with PBR maps ([worn preview](docs/m4b/models/style-fit.jpg)); simple parts until they are imported | Draft, waiting for import |
 | Greed apple and Wrath bolts | Modelled: crimson apple that turns gold when it can be picked up; oil drop, glue bottle and lightning bolts. Simple parts until imported | Draft, waiting for import |
 | VFX and animation | Weapon arcs at true reach, hit flashes, Style trails, debuff auras, trap door and lava effects, and procedural poses for swings and movement | Draft, needs a Studio pass |
 | ROYALE, grandfather-clock art | Unchanged | Open |

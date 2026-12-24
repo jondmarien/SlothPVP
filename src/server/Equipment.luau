@@ -14,14 +14,11 @@ local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])):
 	end
 	local size = limb.Size
 	local k = Vector3.one
-	local at = item.offset or CFrame.identity
+	local at: CFrame
 	if item.fit == "foot" then
 		-- Boots stretch to the foot's own width and length; their sole meets its underside.
 		k = v(math.clamp(size.X, 0.6, 1.4), math.clamp(size.X, 0.7, 1.15), math.clamp(size.Z, 0.6, 1.6))
 		at = CFrame.new(0, -size.Y / 2, 0)
-	elseif item.fit == "ground" then
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		at = CFrame.new(0, -size.Y / 2 - (if humanoid then humanoid.HipHeight else 2), 0) * at
 	else
 		k *= math.clamp(size.X / (if item.fit == "head" then HEAD else item.width or size.X), 0.75, 1.3)
 		local hook = item.at and limb:FindFirstChild(item.at) :: Attachment?
@@ -32,17 +29,7 @@ local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])):
 	mesh.Size = entry.size * k
 	mesh.CFrame = limb.CFrame * at * CFrame.new(entry.center * k)
 	mesh.Parent = kit
-	if item.spins then
-		-- A plain mechanical joint (not an avatar joint), so clients can roll the wheel through Transform.
-		local axle = Instance.new("Motor6D")
-		axle.Name = "StyleSpin"
-		axle.C0 = limb.CFrame:ToObjectSpace(mesh.CFrame)
-		axle.Part0 = limb
-		axle.Part1 = mesh
-		axle.Parent = mesh
-	else
-		Props.weld(limb, mesh)
-	end
+	Props.weld(limb, mesh)
 	return true
 end
 local function equip(character: Model, style: string, weapon: string)
@@ -85,9 +72,26 @@ local function equip(character: Model, style: string, weapon: string)
 	local ball, disc = Enum.PartType.Ball, Enum.PartType.Cylinder
 	-- Simple props that stand in until the Style's meshes are imported.
 	local function stand()
-		if style == "Unicycle" then
-			piece(root, style, v(0.45, 2, 2), v(0, -2, 0.15), tint, disc)
-			piece(root, "Hub", v(0.55, 0.75, 0.75), v(0, -2, 0.15), C.ink, disc)
+		local torso = (character:FindFirstChild("UpperTorso") or root) :: BasePart
+		local behind = torso.Size.Z / 2
+		if style == "Robot" then
+			-- Boxy helmet with two lit lenses, a pair of batteries, and a thruster behind each heel.
+			local head = (character:FindFirstChild("Head") or root) :: BasePart
+			local look = CFrame.Angles(0, math.pi / 2, 0)
+			piece(head, style, head.Size * 1.2, Vector3.zero, tint)
+			for _, i in { -1, 1 } do
+				local eye = v(i * 0.3, 0.06, -0.6) * head.Size
+				piece(head, "Bezel", v(0.16, 0.6, 0.6), eye - v(0, 0, 0.02), C.robot.bezel, disc, look)
+				piece(head, "Lens", v(0.16, 0.36, 0.36), eye - v(0, 0, 0.07), C.robot.lens, disc, look).Material =
+					Enum.Material.Neon
+				local up = CFrame.Angles(0, 0, math.pi / 2)
+				piece(torso, "Battery", v(1.5, 0.72, 0.72), v(i * 0.37, 0, behind + 0.36), C.cream, disc, up)
+				local foot = character:FindFirstChild(if i < 0 then "LeftFoot" else "RightFoot") :: BasePart?
+				if foot then
+					local heel = v(0, 0.35, foot.Size.Z / 2 + 0.16)
+					piece(foot, "Thruster", v(0.8, 0.32, 0.32), heel, C.robot.flame, disc, up)
+				end
+			end
 		elseif style == "Hedgehog" then
 			for i = -2, 2 do
 				piece(
@@ -118,6 +122,7 @@ local function equip(character: Model, style: string, weapon: string)
 				local up = top + v(0, 0.05 + i * 0.2, i * i * 0.012) * k
 				piece(head, style, v(0.22, wide, wide) * k, up, tint, disc, flat)
 			end
+			piece(torso, "Grimoire", v(1.2, 1.5, 0.4), v(0, 0, behind + 0.2), tint:Lerp(C.ink, 0.5))
 		elseif style == "Zombie" then
 			for i = 1, 3 do
 				piece(root, style, v(0.3, 1, 0.35), v(-1 + i * 0.42, 1.35, 1), tint, nil, CFrame.Angles(0.7, 0, 0.5))
@@ -126,6 +131,7 @@ local function equip(character: Model, style: string, weapon: string)
 			for _, i in { -1, 1 } do
 				piece(root, style, v(1.1, 0.8, 1.35), v(i * 1.24, 0.64, 0), tint, ball)
 			end
+			piece(torso, "Cape", v(1.9, 1.7, 0.12), v(0, -0.05, behind + 0.12), tint:Lerp(C.ink, 0.3))
 		end
 	end
 	local worn = false

@@ -77,11 +77,22 @@ return function(Modules: any): string
 	for id in S.Styles do
 		local stance = Poses.stances[id]
 		check(stance and stance.bobHz > 0, id .. " has a stance")
-		for _, set in { stance.idle, stance.run, stance.bob } do
+		for _, set in { stance.idle, stance.run, stance.bob, stance.roll or {} } do
 			for limb in set do
 				check(LIMBS[limb] and not limb:match("^Right.*Arm$"), id .. " poses a free limb: " .. limb)
 			end
 		end
+	end
+	check(S.Styles.Robot.rollKind == "ThrusterRoll" and Poses.stances.Robot.roll, "Robot dashes on its thrusters")
+	check(V.styles.Robot.jets, "Robot has thruster flames")
+	-- The dash flies: soles face backward for the thrusters, the free fist leads, and the head still looks ahead.
+	local dash = Poses.stances.Robot.roll :: { [string]: CFrame }
+	local chest = dash.LowerTorso * dash.UpperTorso
+	check((-(chest * dash.LeftUpperArm).UpVector).Z < -0.95, "the dash leads with the fist")
+	check((chest * dash.Head).LookVector.Z < -0.9, "the dash looks where it is going")
+	for _, side in { "Left", "Right" } do
+		local sole = -(dash.LowerTorso * dash[side .. "UpperLeg"] * dash[side .. "Foot"]).UpVector
+		check(sole.Z > 0.95, side .. " sole faces backward in the dash")
 	end
 	-- The landing crouch keeps the soles flat: hip, knee and ankle cancel out.
 	for _, side in { "Left", "Right" } do
@@ -134,20 +145,22 @@ return function(Modules: any): string
 
 	-- Style meshes: a hat and two boots each, all in the manifest, hats inside Roblox's Normal-scale limit.
 	for id in S.Styles do
-		local hats, boots = 0, 0
+		local hats, boots, backs = 0, 0, 0
 		for _, item in S.StyleMeshes[id] do
 			local entry = S.MeshManifest[item.mesh]
 			check(entry, item.mesh .. " is in the manifest")
-			check(LIMBS[item.limb] or item.limb == "HumanoidRootPart", item.mesh .. " hangs from a real limb")
+			check(LIMBS[item.limb], item.mesh .. " hangs from a real limb")
 			if item.fit == "head" then
 				hats += 1
 				local s = entry.size
 				check(s.X <= 1.87 and s.Y <= 2.5 and s.Z <= 1.87, item.mesh .. " fits the hat box")
 			elseif item.fit == "foot" then
 				boots += 1
+			elseif item.limb == "UpperTorso" then
+				backs += 1
 			end
 		end
-		check(hats == 1 and boots == 2, id .. " wears one hat and two boots")
+		check(hats == 1 and boots == 2 and backs == 1, id .. " wears a hat, two boots and something on its back")
 	end
 	for _, model in
 		{
@@ -188,6 +201,9 @@ return function(Modules: any): string
 	for id in S.Styles do
 		check(V.styles[id], id .. " has style effects")
 		look(id .. " roll", V.styles[id].roll)
+		if V.styles[id].jets then
+			look(id .. " jets", V.styles[id].jets)
+		end
 	end
 	for _, kind in { "Oil", "Glue", "Shocked" } do
 		for _, use in { "Trail", "Splash", "Aura" } do

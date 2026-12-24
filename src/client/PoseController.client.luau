@@ -33,8 +33,6 @@ type Rig = {
 	mount: Motor6D?,
 	mountBase: CFrame,
 	mountOffset: CFrame,
-	wheel: Motor6D?,
-	wheelAngle: number,
 	right: boolean, -- IK owns this arm
 	left: boolean,
 	lean: Spring,
@@ -70,7 +68,7 @@ local function scan(model: Model, hum: Humanoid, rig: Rig)
 				rig.bases[a1.Parent.Name] = a0.CFrame
 				rig.tips[a1.Parent.Name] = a1.CFrame:Inverse()
 			end
-		elseif d:IsA("Motor6D") and d.Part1 and d.Name ~= "WeaponMount" and d.Name ~= "StyleSpin" then
+		elseif d:IsA("Motor6D") and d.Part1 and d.Name ~= "WeaponMount" then
 			local limb = (d.Part1 :: BasePart).Name
 			if not rig.joints[limb] then
 				rig.joints[limb] = d
@@ -83,7 +81,6 @@ local function scan(model: Model, hum: Humanoid, rig: Rig)
 	rig.kit = kit
 	rig.mount = kit and kit:FindFirstChild("WeaponMount", true) :: Motor6D?
 	rig.mountBase = if rig.mount then rig.mount.C0 else CFrame.identity
-	rig.wheel = kit and kit:FindFirstChild("StyleSpin", true) :: Motor6D?
 	local right, left = hum:FindFirstChild("KitIKRight"), hum:FindFirstChild("KitIKLeft")
 	rig.right, rig.left = right ~= nil, left ~= nil
 	-- With two hands on it the weapon moves by its mount, and both fists follow.
@@ -104,8 +101,6 @@ local function create(): Rig
 		mount = nil,
 		mountBase = CFrame.identity,
 		mountOffset = CFrame.identity,
-		wheel = nil,
-		wheelAngle = 0,
 		right = false,
 		left = false,
 		lean = spring(),
@@ -165,8 +160,13 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	local dip = math.clamp(settle(rig.dip, 0, B.landHz, B.landDamping, dt), -0.25, 1)
 	PoseMath.stack(joints, B.crouch, math.max(dip, 0))
 
-	-- Roll tuck.
-	PoseMath.stack(joints, B.tuck, settle(rig.tuck, if rolling then 1 else 0, 7, 1, dt))
+	-- Roll: a tuck, or the Style's own pose. The Hose dips less, because it cannot be held level against the lean.
+	local dive = settle(rig.tuck, if rolling then 1 else 0, 7, 1, dt)
+	local dash = stance and stance.roll
+	if dash and rig.mount then
+		dive *= 0.45
+	end
+	PoseMath.stack(joints, dash or B.tuck, dive)
 
 	-- Hits throw the torso away from the push; the spring carries it back.
 	local hitAt = root:GetAttribute("HitAt") or 0
@@ -205,7 +205,7 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	end
 
 	joints.UpperTorso = tilt * flinch * (joints.UpperTorso or CFrame.identity)
-	joints.LowerTorso = CFrame.new(0, -B.landDrop * math.max(dip, 0), 0) * tilt
+	joints.LowerTorso = CFrame.new(0, -B.landDrop * math.max(dip, 0), 0) * tilt * (joints.LowerTorso or CFrame.identity)
 	joints.Head = CFrame.Angles(pitch * 0.5, 0, sway * 0.5) * (joints.Head or CFrame.identity)
 	if rig.right then
 		clear(joints, RIGHT_ARM)
@@ -215,24 +215,26 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	end
 	rig.offsets = joints
 
+	-- Where the hips' and waist's offsets carry the chest, and everything held in front of it, in the root's space.
+	local carry = CFrame.identity
+	local hips, waist = rig.bases.LowerTorso, rig.bases.UpperTorso
+	if hips and waist then
+		local tip = rig.tips.LowerTorso
+		carry = hips * joints.LowerTorso * tip * waist * joints.UpperTorso * (hips * tip * waist):Inverse()
+	end
 	if rig.hold and rig.hold.Parent then
+		local target = rig.hold.Target
+		if dash and dive > 0.001 and target and target:IsA("Attachment") then
+			-- Counter the dash's lean at the fist, so the weapon stays level instead of ploughing into the floor.
+			local level = target.CFrame:Inverse() * carry:Inverse() * target.CFrame
+			local straight = CFrame.identity
+			hand = straight:Lerp(level, math.min(dive, 1)) * hand
+		end
 		rig.hold.Offset = hand
 	end
 	if rig.mount then
-		-- The Hose rides on the root, but the arms reach from the torso: carry it along with the hips' and waist's offsets
-		-- so the fists stay on their grips.
-		local hips, waist = rig.bases.LowerTorso, rig.bases.UpperTorso
-		local carry = CFrame.identity
-		if hips and waist then
-			local tip = rig.tips.LowerTorso
-			local turned = hips * joints.LowerTorso * tip * waist * joints.UpperTorso
-			carry = turned * (hips * tip * waist):Inverse()
-		end
+		-- The Hose rides on the root, but the arms reach from the chest: carry it along so the fists stay on their grips.
 		rig.mountOffset = rig.mountBase:Inverse() * carry * mount * rig.mountBase
-	end
-	if rig.wheel then
-		local travel = s.velocity:Dot(root.CFrame.LookVector) * dt
-		rig.wheelAngle = (rig.wheelAngle - travel / P.wheelRadius) % (2 * math.pi)
 	end
 end
 
@@ -287,9 +289,6 @@ Run:BindToSimulation(function()
 		end
 		if rig.mount then
 			rig.mount.Transform = rig.mountOffset
-		end
-		if rig.wheel then
-			rig.wheel.Transform = CFrame.Angles(rig.wheelAngle, 0, 0)
 		end
 	end
 end, Enum.StepFrequency.Hz60, 3000)

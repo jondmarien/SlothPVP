@@ -247,7 +247,7 @@ do
 	}
 	load({ path = "tools/export_poses.luau" })
 	local out = place:FindFirstChild("SlothPoses")
-	assert(#out:GetChildren() == 6 * 2 + 6 * 2 + 4 + 4, "every clip is exported")
+	assert(#out:GetChildren() == 6 * 2 + 6 * 2 + 4 + 4 + 1, "every clip is exported")
 	for _, clip in out:GetChildren() do
 		assert(#clip:GetChildren() >= 2, clip.Name .. " has keyframes")
 		for _, key in clip:GetChildren() do
@@ -423,7 +423,7 @@ do
 				elseif style == "Wizard" then
 					local low, high = math.huge, -math.huge
 					for _, p in kit:GetChildren() do
-						if p:IsA("BasePart") then
+						if p:IsA("BasePart") and p.Name == style then
 							-- These discs lie on their side: X is their height.
 							low = math.min(low, p.CFrame.Position.Y - p.Size.X / 2)
 							high = math.max(high, p.CFrame.Position.Y + p.Size.X / 2)
@@ -592,12 +592,13 @@ do
 				"RightUpperArm",
 				"LeftUpperLeg",
 				"LeftFoot",
+				"RightFoot",
 				"LeftHand",
 			}
 		do
 			local p = New("Part")
-			p.Name = limb
-			p.Position = root.Position
+			p.Name, p.Size = limb, V3.new(1, 0.3, 1)
+			p.CFrame, p.Position = root.CFrame, root.Position
 			p.Parent = model
 			local j = New("Motor6D")
 			j.Part0, j.Part1 = root, p
@@ -612,9 +613,10 @@ do
 			p.CFrame, p.Position = root.CFrame, root.Position
 			p.Parent = kit
 		end
-		local wheel = New("Motor6D")
-		wheel.Name = "StyleSpin"
-		wheel.Parent = kit
+		local target = New("Attachment")
+		target.CFrame = env.CFrame.new(1, 0.45, -1.7)
+		target.Parent = root
+		ik.Target = target
 		kit.Parent = model
 		model.Parent = world
 		return model
@@ -692,6 +694,53 @@ do
 		end
 	end
 	assert(moved > 0.5, "the fist moves in a swing")
+	-- The Robot's thruster roll: flames at both heels only while it rolls, no light or sparks under Reduce Motion.
+	local function burning(): (number, number, number)
+		local flames, lights, trails = 0, 0, 0
+		for _, d in world.SlothFx:GetDescendants() do
+			local close = d.Parent:IsA("Attachment")
+				and (d.Parent.WorldCFrame.Position - root.CFrame.Position).Magnitude < 3.5
+			if d:IsA("Trail") and d.Enabled then
+				trails += 1
+			elseif close and d:IsA("PointLight") and d.Enabled then
+				lights += 1
+			elseif
+				close
+				and d:IsA("ParticleEmitter")
+				and d.Enabled
+				and d.Texture == S.Vfx.styles.Robot.jets.texture
+			then
+				flames += 1
+			end
+		end
+		return flames, lights, trails
+	end
+	root:SetAttribute("Weapon", "StopSign")
+	for _, style in { "Robot", "Hedgehog" } do
+		for _, calm in { false, true } do
+			services.GuiService.ReducedMotionEnabled = calm
+			root:SetAttribute("Style", style)
+			frames(0.5)
+			local flames, lights, trails = burning()
+			assert(flames == 0 and lights == 0 and trails == 0, style .. " is quiet before it rolls")
+			root:SetAttribute("RollAt", clock)
+			root:SetAttribute("RollUntil", clock + 0.4)
+			frames(0.2)
+			flames, lights, trails = burning()
+			local robot = style == "Robot"
+			assert(flames == (if robot then 2 else 0), `{style} rolls with {flames} thruster flames`)
+			assert(lights == (if robot and not calm then 2 else 0), `{style} rolls with {lights} thruster lights`)
+			if robot then
+				assert(trails == (if calm then 0 else 1), "Reduce Motion drops the Robot's streak")
+				local hips = bot.LowerTorso.Motor6D.Transform
+				assert(hips.UpVector.Z < -0.6, "the Robot dives forward: " .. tostring(hips))
+			end
+			frames(1)
+			flames, lights, trails = burning()
+			assert(flames == 0 and lights == 0 and trails == 0, style .. " stops with the roll")
+		end
+	end
+	services.GuiService.ReducedMotionEnabled = false
 	assert(emitted > 500, "effects emit")
 	-- The strike arc sits at the full reach from the instant the server checks the hit, for every weapon.
 	for id, weapon in S.Weapons do

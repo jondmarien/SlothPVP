@@ -213,11 +213,11 @@ function Kit.arc(color: Color3, edge: Color3, width: number): Arc
 end
 
 -- A ribbon between two attachments, tapering and fading behind them. Starts switched off.
-function Kit.ribbon(a0: Attachment, a1: Attachment, color: Color3, seconds: number): Trail
+function Kit.ribbon(a0: Attachment, a1: Attachment, color: Color3, seconds: number, clear: number?): Trail
 	local t = Instance.new("Trail")
 	t.Attachment0, t.Attachment1 = a0, a1
 	t.Color = ColorSequence.new(color)
-	t.Transparency = NumberSequence.new(0.35, 1)
+	t.Transparency = NumberSequence.new(clear or 0.35, 1)
 	t.WidthScale = NumberSequence.new(1, 0.2)
 	t.Lifetime = seconds
 	t.LightEmission = 0.5

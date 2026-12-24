@@ -34,7 +34,8 @@ local function neon(color: Color3): Part
 	p.Parent = workspace
 	return p
 end
--- The Wizard fades out for the length of its arcane shift. Every other roll is StyleFx's trail plus the pose layer's tuck.
+-- The Wizard fades out for the length of its arcane shift. Every other roll, the Robot's
+-- thruster roll included, is StyleFx's flames and trail plus the pose layer's roll pose.
 local function shift(r: BasePart)
 	if S.Styles[r:GetAttribute("Style")].rollKind ~= "ArcaneShift" then
 		return

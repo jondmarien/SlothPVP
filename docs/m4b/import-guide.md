@@ -4,7 +4,7 @@ Everything here was built and exported in the cloud with Blender 5.3.1. The game
 
 | Set | Files | Goes to |
 | --- | --- | --- |
-| Style hats, gear, boots | `assets/source/styles/*.fbx` (18) | `assets/models/StyleMeshes/` |
+| Style hats, back items, boots | `assets/source/styles/*.fbx` (19) | `assets/models/StyleMeshes/` |
 | Greed apple, Wrath bolts | `assets/source/modes/*.fbx` (4) | `assets/models/ModeMeshes/` |
 | ARENA and lobby dressing (optional) | `assets/source/props/*.fbx` (4) | `assets/models/StageMeshes/` |
 | Hero mesh PBR maps | `assets/source/hero/textures/` | see [Hero meshes](#hero-meshes) |
@@ -19,7 +19,7 @@ Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](
 4. In Explorer, check each model:
    - Keep the **MeshPart names** exactly as imported (`Wizard_Hat`, `Apple_BodyArmed`, …). The game finds meshes by name.
    - Each MeshPart should have a **SurfaceAppearance** with Color, Normal, Roughness and Metalness set. The FBX files embed all four. If one is missing, add a SurfaceAppearance and set the maps from the `textures` folder next to the FBX (`<Mesh>_Color.png` and so on).
-   - For the meshes with an `_Emissive.png` (armed apple, Shocked bolt, Astronaut hat and pack, sconce embers), also set the SurfaceAppearance's emissive mask. Start **EmissiveStrength** at 1 and tune it against the bloom.
+   - For the meshes with an `_Emissive.png` (armed apple, Shocked bolt, Astronaut hat and pack, Robot hat and boot, Wizard grimoire, sconce embers), also set the SurfaceAppearance's emissive mask. Start **EmissiveStrength** at 1 and tune it against the bloom.
 5. Right-click each model, **Save to File**, `.rbxm`, into the matching folder in `assets/models/`. One file per model matches the other folders; a single file holding the whole set also works.
 6. Commit the `.rbxm` files, let Rojo sync, and press Play.
 
@@ -57,7 +57,7 @@ Add `-- --only Wizard_Hat` to build one model, or `-- --check` to only validate 
 
 ## Animations
 
-The pose layer needs no uploads. To make official AnimationIds later, paste `tools/export_poses.luau` into the Command Bar. It writes 32 KeyframeSequences to `ServerStorage.SlothPoses` and uploads nothing; publish the ones you want from the Animation Editor.
+The pose layer needs no uploads. To make official AnimationIds later, paste `tools/export_poses.luau` into the Command Bar. It writes 33 KeyframeSequences to `ServerStorage.SlothPoses` and uploads nothing; publish the ones you want from the Animation Editor.
 
 ## Check in Studio
 
@@ -65,6 +65,8 @@ None of this could be seen running from the cloud.
 
 - [ ] **Prediction.** Under Server Authority, compare a playtest with `workspace:SetAttribute("PoseLayer", false)` and then `true`. Roblox's guide has each client write joint offsets itself, but does not say whether that can cause corrections on your own character. If you see rubber-banding only with it on, set `enabled = false` in `Config/Poses.luau`.
 - [ ] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
+- [ ] Robot roll: the body levels out behind the left fist, both boots flame backward, and the weapon stays off the floor. The helmet hides the avatar's face, on purpose.
+- [ ] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
 - [ ] R15 avatars with Avatar Joint Upgrade on (arms may be held back by joint limits) and off.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
 - [ ] Particle looks and brightness at 6 PM, 9 PM and 11 PM, on a phone at low quality.

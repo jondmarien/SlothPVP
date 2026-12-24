@@ -43,6 +43,7 @@ export type Look = {
 }
 
 local WATER, WATER_DEEP = rgb(196, 232, 255), rgb(67, 159, 255)
+local FLAME = rgb(255, 135, 82)
 local DUST = rgb(150, 132, 122)
 local LAVA, LAVA_HOT = C.stages.Obby.lava, C.stages.Obby.seam
 
@@ -532,24 +533,40 @@ local looks: { [string]: Look } = {
 }
 
 -- What each Style gives off. `aura` and `air` run on their own, `roll` while rolling.
-export type StyleFx = { aura: Look?, air: Look?, roll: Look, trail: Color3 }
+-- `jets` burn from both heels while rolling. `clear` is the roll trail's starting transparency.
+export type StyleFx = { aura: Look?, air: Look?, roll: Look, jets: Look?, trail: Color3, clear: number? }
 local styles: { [string]: StyleFx } = {
-	Unicycle = {
+	Robot = {
+		-- Sparks off the floor; the flame itself is `jets`, amber round a cyan-white core.
 		roll = {
 			texture = TEX.spark,
-			color = C.styles.Unicycle,
-			color2 = C.gold,
-			rate = 60,
+			color = C.robot.flame,
+			color2 = C.robot.lens,
+			rate = 36,
 			life = { 0.12, 0.3 },
-			speed = { 8, 20 },
-			size = { 0.4, 0 },
-			spread = 40,
-			gravity = -40,
+			speed = { 8, 18 },
+			size = { 0.35, 0 },
+			spread = 35,
+			gravity = -30,
 			light = 1,
 			lit = 0,
 			streak = true,
 		},
-		trail = C.styles.Unicycle,
+		jets = {
+			texture = TEX.fire,
+			color = C.robot.core,
+			color2 = C.robot.flame,
+			rate = 60,
+			life = { 0.12, 0.26 },
+			speed = { 14, 24 },
+			size = { 0.75, 0.1 },
+			fade = { 0.05, 1 },
+			spread = 7,
+			light = 1,
+			lit = 0,
+		},
+		trail = C.robot.lens,
+		clear = 0.7,
 	},
 	Hedgehog = {
 		roll = {
@@ -571,7 +588,7 @@ local styles: { [string]: StyleFx } = {
 		air = {
 			texture = TEX.fire,
 			color = C.styles.Astronaut,
-			color2 = C.styles.Unicycle,
+			color2 = FLAME,
 			rate = 34,
 			life = { 0.12, 0.28 },
 			speed = { 8, 14 },
@@ -584,7 +601,7 @@ local styles: { [string]: StyleFx } = {
 		roll = {
 			texture = TEX.fire,
 			color = C.styles.Astronaut,
-			color2 = C.styles.Unicycle,
+			color2 = FLAME,
 			rate = 60,
 			life = { 0.2, 0.4 },
 			speed = { 10, 18 },

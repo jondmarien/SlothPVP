@@ -158,16 +158,28 @@ export type Stance = {
 	run: { [string]: CFrame },
 	bobHz: number, -- how fast the stance breathes
 	bob: { [string]: CFrame }, -- added and removed on that rhythm
+	roll: { [string]: CFrame }?, -- replaces body.tuck while rolling
 }
 
 -- How each Style carries itself. Free limbs only: legs stay close to the Animator's walk so feet do not slide.
 local stances: { [string]: Stance } = {
-	-- Arms out for balance, body rocking over the wheel.
-	Unicycle = {
-		idle = { LeftUpperArm = r(0, 0, -38), UpperTorso = r(2, 0, 0) },
-		run = { LeftUpperArm = r(-12, 0, -52), UpperTorso = r(-5, 0, 0), Head = r(4, 0, 0) },
-		bobHz = 0.9,
-		bob = { UpperTorso = r(0, 0, 5), Head = r(0, 0, -4), LeftUpperArm = r(0, 0, -10) },
+	-- Squared up and deliberate, with small clockwork nods. The roll is a flying dash, Astro Boy style: flat out behind
+	-- the free fist, legs trailing, soles pointing back so the boot thrusters push the way it is going.
+	Robot = {
+		idle = { LeftUpperArm = r(8, 0, -8), LeftLowerArm = r(50, 0, 0) },
+		run = { UpperTorso = r(-9, 0, 0), Head = r(7, 0, 0), LeftUpperArm = r(-20, 0, -10), LeftLowerArm = r(70, 0, 0) },
+		bobHz = 1.1,
+		bob = { UpperTorso = r(0, 5, 0), Head = r(0, -9, 0), LeftLowerArm = r(-14, 0, 0) },
+		roll = {
+			LowerTorso = r(-58, 0, 0),
+			UpperTorso = r(-8, 0, 0),
+			Head = r(52, 0, 0),
+			LeftUpperArm = r(160, 0, 0),
+			LeftUpperLeg = r(-6, 0, 0),
+			RightUpperLeg = r(-6, 0, 0),
+			LeftFoot = r(-22, 0, 0),
+			RightFoot = r(-22, 0, 0),
+		},
 	},
 	-- Low and leaning in, free arm swept back.
 	Hedgehog = {
@@ -219,7 +231,6 @@ return table.freeze({
 	attribute = "PoseLayer",
 	swings = table.freeze(swings),
 	stances = table.freeze(stances),
-	wheelRadius = 0.77, -- Unicycle_Wheel, for its rolling speed
 	body = table.freeze({
 		runSpeed = 24, -- studs/s that counts as a full run
 		leanForward = 9, -- degrees at a full run, split between hips and waist

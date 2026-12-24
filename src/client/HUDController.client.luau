@@ -141,7 +141,7 @@ local function refresh()
 		.. S.Weapons[selectedWeapon].description
 end
 local groups = {
-	{ "Unicycle", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
+	{ "Robot", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
 	{ "StopSign", "FeatherDuster", "Scissors", "Cymbals", "BoxFan", "Hose" },
 }
 for col, ids in groups do

@@ -4,9 +4,9 @@
 
 local Tuning = require(script.Parent.Tuning)
 
-export type StyleId = "Unicycle" | "Hedgehog" | "Astronaut" | "Wizard" | "Zombie" | "Caveman"
+export type StyleId = "Robot" | "Hedgehog" | "Astronaut" | "Wizard" | "Zombie" | "Caveman"
 
-export type RollKind = "BarrelRoll" | "SpinDash" | "LowGravityRoll" | "ArcaneShift" | "ErraticLunge" | "ShortRoll"
+export type RollKind = "ThrusterRoll" | "SpinDash" | "LowGravityRoll" | "ArcaneShift" | "ErraticLunge" | "ShortRoll"
 
 export type StyleDefinition = {
 	id: StyleId,
@@ -19,14 +19,14 @@ export type StyleDefinition = {
 }
 
 local Styles: { [StyleId]: StyleDefinition } = {
-	Unicycle = {
-		id = "Unicycle",
-		displayName = "Unicycle",
+	Robot = {
+		id = "Robot",
+		displayName = "Robot",
 		speed = "High",
 		roll = "Low",
 		stamina = "Medium",
-		rollKind = "BarrelRoll",
-		rollDescription = "Short barrel roll.",
+		rollKind = "ThrusterRoll",
+		rollDescription = "Roll uses thrusters like Astroboy.",
 	},
 	Hedgehog = {
 		id = "Hedgehog",

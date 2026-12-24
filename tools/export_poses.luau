@@ -186,6 +186,15 @@ for id, stance in Poses.stances do
 		}, true, if name == "Idle" then idle else movement)
 	end
 end
+for id, stance in Poses.stances do
+	if stance.roll then
+		sequence("Roll_" .. id, {
+			{ time = 0, joints = {}, style = style.CubicV2, direction = direction.Out },
+			{ time = 0.1, joints = stance.roll },
+			{ time = 0.35, joints = stance.roll },
+		}, false, action)
+	end
+end
 local B = Poses.body
 local none: { [string]: CFrame } = {}
 sequence(
