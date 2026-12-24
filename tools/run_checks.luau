@@ -474,9 +474,19 @@ do
 			candles += if p.Name == "Candle" then 1 else 0
 		end
 		assert(candles == 16 * 6, "ARENA candles stay parts: " .. candles)
-		for _, id in { "Obby", "Royale" } do
-			stage.use(id)
+		stage.use("Obby")
+		local royale = stage.use("Royale")
+		local function marked(): number
+			local n = 0
+			for _, p in royale.model:GetChildren() do
+				n += if p:GetAttribute("Crumbling") then 1 else 0
+			end
+			return n
 		end
+		royale.tick(S.Tuning.Royale.firstCrumbleSeconds - 1)
+		assert(marked() == S.Tuning.Arena.segments, "only the ring about to crumble is marked: " .. marked())
+		royale.tick(S.Tuning.Royale.firstCrumbleSeconds)
+		assert(marked() == 0, "a crumbled ring is not")
 		stage.teardown()
 	end
 	print("Equipment and stage checks passed: 6 styles x 6 weapons, before and after import")
@@ -889,6 +899,22 @@ do
 		frames(0.1)
 		assert(plate.Color == S.Theme.cream, "and lets go of it when the warning ends")
 	end
+	-- It also holds the blinking ROYALE ring lit, even through a dark blink, and puts the floor colour back afterwards.
+	local royale, ring = New("Model"), New("Part")
+	local floor = S.Theme.stages.Royale.floor
+	royale.Name, ring.Parent, royale.Parent = "ROYALE", royale, world
+	for _, calm in { false, true } do
+		services.GuiService.ReducedMotionEnabled = calm
+		ring.Color, ring.Material = floor, env.Enum.Material.SmoothPlastic
+		ring:SetAttribute("Crumbling", floor)
+		frames(0.1)
+		local lit = ring.Color == S.Theme.stages.Royale.crumble and ring.Material == env.Enum.Material.Neon
+		assert(lit == calm, "Reduce Motion holds the crumbling ring lit")
+		ring:SetAttribute("Crumbling", nil)
+		frames(0.1)
+		assert(ring.Color == floor and ring.Material == env.Enum.Material.SmoothPlastic, "and then lets go of it")
+	end
+	royale:Destroy()
 	services.GuiService.ReducedMotionEnabled = false
 	local rim = effects()
 	obby.Parent = world

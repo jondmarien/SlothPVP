@@ -304,6 +304,30 @@ local function updateDoor(now: number)
 	end
 end
 
+-- ROYALE: the server blinks the ring that is about to crumble. Reduce Motion holds it lit, then puts its colour back
+-- here: if the warning ended on a dark blink, the server has no change left to send.
+local held: { [BasePart]: Color3 } = {}
+local function updateRing()
+	local calm = Kit.calm()
+	for p, color in held do
+		if not calm or not p:IsDescendantOf(workspace) or not p:GetAttribute("Crumbling") then
+			p.Color, p.Material = color, Enum.Material.SmoothPlastic
+			held[p] = nil
+		end
+	end
+	local royale = calm and workspace:FindFirstChild("ROYALE")
+	if not royale then
+		return
+	end
+	for _, p in royale:GetChildren() do
+		local color = p:GetAttribute("Crumbling")
+		if color and p:IsA("BasePart") then
+			held[p] = color
+			p.Color, p.Material = C.stages.Royale.crumble, Enum.Material.Neon
+		end
+	end
+end
+
 -- OBBY: embers and heat haze rising off the lava round the island, only while that stage is in the world.
 local lava: { BasePart } = {}
 local function setLava(on: boolean)
@@ -342,6 +366,7 @@ function ModeFx.update()
 	updateProps(now)
 	updateAuras(now)
 	updateDoor(now)
+	updateRing()
 	setLava(workspace:FindFirstChild("OBBY") ~= nil)
 	if door.state ~= "CLOSED" and not workspace:FindFirstChild("ARENA") then
 		ModeFx.trapDoor("CLOSED")
