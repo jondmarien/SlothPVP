@@ -17,7 +17,7 @@ local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])):
 	local at: CFrame
 	if item.fit == "foot" then
 		-- Boots stretch to the foot's own width and length; their sole meets its underside.
-		k = v(math.clamp(size.X, 0.6, 1.4), math.clamp(size.X, 0.7, 1.15), math.clamp(size.Z, 0.6, 1.6))
+		k = v(math.clamp(size.X, 0.4, 1.4), math.clamp(size.X, 0.7, 1.15), math.clamp(size.Z, 0.6, 1.6))
 		at = CFrame.new(0, -size.Y / 2, 0)
 	else
 		k *= math.clamp(size.X / (if item.fit == "head" then HEAD else item.width or size.X), 0.75, 1.3)

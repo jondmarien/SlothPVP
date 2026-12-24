@@ -159,15 +159,6 @@ return table.freeze({
 			tint = rgb(255, 214, 196),
 		}),
 	}),
-	-- One color per game on the pick screen (always shown with its label).
-	games = table.freeze({
-		Greed = rgb(255, 195, 76),
-		Gluttony = rgb(255, 151, 43),
-		Lust = rgb(255, 120, 190),
-		Envy = rgb(156, 235, 99),
-		Wrath = rgb(255, 86, 95),
-		Pride = rgb(180, 148, 255),
-	}),
 	-- Status chips and world highlights.
 	status = table.freeze({
 		Lovestruck = rgb(255, 120, 190),

@@ -142,7 +142,7 @@ end
 -- Placeholder grandfather clock: the hour hand ticks to this round's hour while the pendulum swings,
 -- then the title card appears in the round's color. Midnight is black text with a crimson aura.
 -- Client-only UI; it never decides gameplay timing (the server's Intro phase does).
-local function cutscene(screen: ScreenGui, index: number, title: string)
+local function cutscene(screen: ScreenGui, index: number, title: string, image: string)
 	local F = C.clockFace
 	local seconds = M.cutsceneSeconds
 	local root = Instance.new("Frame")
@@ -205,6 +205,14 @@ local function cutscene(screen: ScreenGui, index: number, title: string)
 		card.TextStrokeColor3 = C.ink
 		card.TextStrokeTransparency = 0.4
 	end
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "ModeIcon"
+	icon.Position = UDim2.fromOffset(245, 6)
+	icon.Size = UDim2.fromOffset(100, 100)
+	icon.BackgroundTransparency = 1
+	icon.Image = image
+	icon.ImageTransparency = 1
+	icon.Parent = root
 	root.Parent = screen
 	local ease = TweenInfo.new(seconds * 0.6, Enum.EasingStyle.Back)
 	Tween:Create(hourHand, ease, { Rotation = angle }):Play()
@@ -218,6 +226,7 @@ local function cutscene(screen: ScreenGui, index: number, title: string)
 	)
 	swing:Play()
 	Tween:Create(card, TweenInfo.new(seconds * 0.3), { TextTransparency = 0 }):Play()
+	Tween:Create(icon, TweenInfo.new(seconds * 0.3), { ImageTransparency = 0 }):Play()
 	ping(if index > M.rounds then 0.4 else 0.8)
 	task.delay(seconds + 0.25, function()
 		swing:Cancel()
