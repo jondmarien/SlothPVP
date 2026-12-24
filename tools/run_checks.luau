@@ -877,6 +877,19 @@ do
 		ModeFx.trapDoor(state)
 		frames(0.3)
 	end
+	-- Reduce Motion holds the flashing door on coral, only while it is neon, and leaves it alone otherwise.
+	local plate = New("Part")
+	plate.Name, plate.Parent = "Trap Door", arena
+	for _, calm in { false, true } do
+		services.GuiService.ReducedMotionEnabled = calm
+		plate.Color, plate.Material = S.Theme.gold, env.Enum.Material.Neon
+		frames(0.1)
+		assert(plate.Color == (if calm then S.Theme.coral else S.Theme.gold), "Reduce Motion steadies the trap door")
+		plate.Color, plate.Material = S.Theme.cream, env.Enum.Material.SmoothPlastic
+		frames(0.1)
+		assert(plate.Color == S.Theme.cream, "and lets go of it when the warning ends")
+	end
+	services.GuiService.ReducedMotionEnabled = false
 	local rim = effects()
 	obby.Parent = world
 	frames(0.2)

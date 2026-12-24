@@ -90,6 +90,6 @@ Checked in Studio on December 23, 2026, on one Windows PC. Boxes still open were
 - [x] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
 - [x] Particle looks and brightness at 6 PM, 9 PM and 11 PM, and on a simulated phone at low quality. (Robot dash and Stop Sign swing at all three times and on the phone; the other five weapons at 6 PM and 11 PM on a PC. Not on a real phone.)
-- [x] Reduce Motion, switched on in Roblox's own settings menu: no Demon Time camera zoom, no lava haze, fewer embers and no hit flares. The trap door's gold and coral warning flash is set by the server, so it does not change.
+- [x] Reduce Motion, switched on in Roblox's own settings menu: no Demon Time camera zoom, no lava haze, fewer embers and no hit flares. The trap door's warning holds steady on coral instead of flashing gold and coral. ROYALE's crumbling edge still blinks.
 - [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).
 - [x] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.

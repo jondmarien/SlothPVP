@@ -289,8 +289,18 @@ function ModeFx.trapDoor(state: string)
 	end
 end
 local function updateDoor(now: number)
+	local calm = Kit.calm()
 	for i, l in door.lights do
-		l.Brightness = if door.state == "WARNING" then 1.5 + 1.5 * math.sin(now * 9 + i * 0.4) else 0
+		local pulse = if calm then 0 else math.sin(now * 9 + i * 0.4)
+		l.Brightness = if door.state == "WARNING" then 1.5 + 1.5 * pulse else 0
+	end
+	-- The server flashes the whole door gold and coral, in neon only while it warns. Reduce Motion holds it on coral.
+	if calm then
+		local arena = workspace:FindFirstChild("ARENA")
+		local plate = arena and arena:FindFirstChild("Trap Door")
+		if plate and plate:IsA("BasePart") and plate.Material == Enum.Material.Neon then
+			plate.Color = C.coral
+		end
 	end
 end
 
