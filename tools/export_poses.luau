@@ -188,10 +188,13 @@ for id, stance in Poses.stances do
 end
 for id, stance in Poses.stances do
 	if stance.roll then
+		-- The weapon arm points straight ahead, as it does in the game.
+		local joints = table.clone(stance.roll)
+		joints.RightUpperArm = PoseMath.ahead(joints.LowerTorso * joints.UpperTorso, CFrame.identity)
 		sequence("Roll_" .. id, {
 			{ time = 0, joints = {}, style = style.CubicV2, direction = direction.Out },
-			{ time = 0.1, joints = stance.roll },
-			{ time = 0.35, joints = stance.roll },
+			{ time = 0.1, joints = joints },
+			{ time = 0.35, joints = joints },
 		}, false, action)
 	end
 end

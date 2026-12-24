@@ -89,6 +89,8 @@ return function(Modules: any): string
 	local dash = Poses.stances.Robot.roll :: { [string]: CFrame }
 	local chest = dash.LowerTorso * dash.UpperTorso
 	check((-(chest * dash.LeftUpperArm).UpVector).Z < -0.95, "the dash leads with the fist")
+	local fist = chest * P.ahead(chest, CFrame.identity)
+	check(fist:FuzzyEq(CFrame.Angles(math.pi / 2, 0, 0), 1e-3), "the dash holds the weapon level, straight ahead")
 	check((chest * dash.Head).LookVector.Z < -0.9, "the dash looks where it is going")
 	for _, side in { "Left", "Right" } do
 		local sole = -(dash.LowerTorso * dash[side .. "UpperLeg"] * dash[side .. "Foot"]).UpVector

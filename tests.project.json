@@ -12,6 +12,9 @@
         "UseFixedSimulation": "Enabled"
       }
     },
+    "StarterPlayer": {
+      "$properties": { "AvatarJointUpgrade": "Enabled" }
+    },
     "ReplicatedStorage": {
       "SlothModules": { "$path": "src/SlothModules.luau" },
       "Shared": { "$path": "src/shared" }

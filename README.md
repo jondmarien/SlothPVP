@@ -107,6 +107,8 @@ rojo serve default.project.json
 
 Set **Lighting → LightingStyle** to **Realistic** by hand in Studio's Properties and save the place. Nothing else can set it: game scripts lack the permission, and Rojo 7.8's plugin can't set it either. Don't add it to `default.project.json`: the plugin then tries to replace the whole Lighting service, fails, and skips the rest of the Lighting sync.
 
+Set **StarterPlayer → AvatarJointUpgrade** to **Enabled** by hand as well. Rojo's plugin skips it, though `rojo build` writes it. See the [Avatar Joint Upgrade notes](docs/m4b/import-guide.md#avatar-joint-upgrade-aju).
+
 For a standalone local build, run `rojo build default.project.json -o SlothPVP.rbxl` and open the resulting file in Studio. Standalone builds can lack the experience’s Avatar Settings. Use the synced experience to evaluate Classic Movement.
 
 ## Verification

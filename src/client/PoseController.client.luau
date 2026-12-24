@@ -4,9 +4,11 @@
 --
 -- How it layers, following Roblox's procedural animation guide for fixed simulation:
 --   1. PreAnimation, once a frame: springs and poses are worked out. Arms holding a weapon are driven by IKControl, which
---      joint offsets cannot follow, so those move through IKControl.Offset, before the Animator solves it.
+--      joint offsets cannot follow, so those move through IKControl.Offset. A Style's roll pose lets go of IK instead
+--      and points the arm itself.
 --   2. BindToSimulation, after the Animator: the stored offsets are multiplied onto each joint's Transform. It only
---      reads what step 1 stored, so a rollback that replays the step cannot advance anything twice.
+--      reads what step 1 stored, so a rollback that replays the step cannot advance anything twice. Rigs whose Animator
+--      was throttled this frame are skipped, as their joints still hold the last pose.
 -- Works on AnimationConstraint joints (R15 since the Avatar Joint Upgrade) and on older Motor6D rigs. Purely visual: the
 -- server never sees these offsets, and hits are checked against its own rig.
 local Run = game:GetService("RunService")
@@ -21,6 +23,7 @@ local B = P.body
 type Joint = any
 type Spring = { x: number, v: number }
 type Rig = {
+	animator: Animator?,
 	joints: { [string]: Joint },
 	bases: { [string]: CFrame }, -- each joint's frame in the limb above it
 	tips: { [string]: CFrame }, -- and in the limb it moves, inverted
@@ -28,6 +31,8 @@ type Rig = {
 	offsets: { [string]: CFrame },
 	under: { [string]: CFrame }, -- the Animator's pose beneath our last write
 	written: { [string]: CFrame },
+	aim: CFrame, -- where the upper arm of a fist IK has let go of points
+	loose: number, -- 0-1, how far IK has let go of it
 	kit: Instance?,
 	hold: IKControl?,
 	mount: Motor6D?,
@@ -57,6 +62,7 @@ end
 -- Finds the rig's joints by the limb each one moves. Rescanned once a second and on every new kit, which also covers
 -- limbs that stream in late and avatars whose joints are rebuilt.
 local function scan(model: Model, hum: Humanoid, rig: Rig)
+	rig.animator = hum:FindFirstChildOfClass("Animator")
 	table.clear(rig.joints)
 	table.clear(rig.bases)
 	table.clear(rig.tips)
@@ -89,6 +95,7 @@ end
 
 local function create(): Rig
 	return {
+		animator = nil,
 		joints = {},
 		bases = {},
 		tips = {},
@@ -96,6 +103,8 @@ local function create(): Rig
 		offsets = {},
 		under = {},
 		written = {},
+		aim = CFrame.identity,
+		loose = 0,
 		kit = nil,
 		hold = nil,
 		mount = nil,
@@ -131,6 +140,7 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	local root = s.root
 	local joints: { [string]: CFrame } = {}
 	local hand, mount = CFrame.identity, CFrame.identity
+	rig.loose = 0
 	local rolling = s.playing and now < (root:GetAttribute("RollUntil") or 0)
 	local run = math.clamp(s.speed / B.runSpeed, 0, 1)
 
@@ -160,7 +170,7 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	local dip = math.clamp(settle(rig.dip, 0, B.landHz, B.landDamping, dt), -0.25, 1)
 	PoseMath.stack(joints, B.crouch, math.max(dip, 0))
 
-	-- Roll: a tuck, or the Style's own pose. The Hose dips less, because it cannot be held level against the lean.
+	-- Roll: a tuck, or the Style's own pose. The Hose dips less: both fists stay on it, so IK has to keep hold.
 	local dive = settle(rig.tuck, if rolling then 1 else 0, 7, 1, dt)
 	local dash = stance and stance.roll
 	if dash and rig.mount then
@@ -223,14 +233,15 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 		carry = hips * joints.LowerTorso * tip * waist * joints.UpperTorso * (hips * tip * waist):Inverse()
 	end
 	if rig.hold and rig.hold.Parent then
-		local target = rig.hold.Target
-		if dash and dive > 0.001 and target and target:IsA("Attachment") then
-			-- Counter the dash's lean at the fist, so the weapon stays level instead of ploughing into the floor.
-			local level = target.CFrame:Inverse() * carry:Inverse() * target.CFrame
-			local straight = CFrame.identity
-			hand = straight:Lerp(level, math.min(dive, 1)) * hand
-		end
+		-- A roll pose leans too far for IK to hold the weapon level: its goal would be behind the shoulder, past the avatar's
+		-- joint limits. So let go, and point the arm straight ahead against the lean. A swing turns the whole arm, by half as
+		-- much, since the fist can no longer travel.
+		rig.loose = if dash then math.clamp(dive * 1.02, 0, 1) else 0
+		local none = CFrame.identity
+		rig.aim = PoseMath.ahead(carry, none:Lerp(hand, 0.5))
 		rig.hold.Offset = hand
+		rig.hold.Weight = 1 - rig.loose
+		rig.hold.Enabled = rig.loose < 1
 	end
 	if rig.mount then
 		-- The Hose rides on the root, but the arms reach from the chest: carry it along so the fists stay on their grips.
@@ -264,27 +275,49 @@ Run.PreAnimation:Connect(function(dt)
 		elseif next(rig.offsets) then
 			rig.offsets = {}
 			rig.mountOffset = CFrame.identity
+			rig.loose = 0
 			if rig.hold then
 				rig.hold.Offset = CFrame.identity
+				rig.hold.Weight = 1
+				rig.hold.Enabled = true
 			end
 		end
 	end
 end)
 
+-- The pose beneath ours in a joint. Anything that leaves our own value there (a rig with no Animator, a replayed step)
+-- would make an offset pile up on itself, so if nothing has rewritten the joint, use what was underneath last time.
+local function beneath(rig: Rig, limb: string, joint: Joint): CFrame
+	local current, last = joint.Transform, rig.written[limb]
+	return if last and current:FuzzyEq(last, 1e-4) then rig.under[limb] else current
+end
+local function write(rig: Rig, limb: string, joint: Joint, under: CFrame, layered: CFrame)
+	joint.Transform = layered
+	rig.under[limb], rig.written[limb] = under, layered
+end
+
 -- After the simulation step (default priority 2000), so this frame's movement is already decided.
 Run:BindToSimulation(function()
 	for _, rig in rigs do
+		local animator = rig.animator
+		if animator and animator.EvaluationThrottled then
+			continue
+		end
 		for limb, offset in rig.offsets do
 			local joint = rig.joints[limb]
 			if joint then
-				-- The Animator skips distant or throttled rigs, leaving what we wrote last time in the joint. Adding the offset
-				-- to that would make the pose drift, so remember the pose underneath and always layer onto it.
-				local current = joint.Transform
-				local last = rig.written[limb]
-				local under = if last and current:FuzzyEq(last, 1e-4) then rig.under[limb] else current
-				local layered = offset * under
-				joint.Transform = layered
-				rig.under[limb], rig.written[limb] = under, layered
+				local under = beneath(rig, limb, joint)
+				write(rig, limb, joint, under, offset * under)
+			end
+		end
+		if rig.loose > 0 then
+			for i, limb in RIGHT_ARM do
+				local joint = rig.joints[limb]
+				if joint then
+					local under = beneath(rig, limb, joint)
+					local goal = if i == 1 then rig.aim else CFrame.identity
+					write(rig, limb, joint, under, under:Lerp(goal, rig.loose))
+				end
 			end
 		end
 		if rig.mount then

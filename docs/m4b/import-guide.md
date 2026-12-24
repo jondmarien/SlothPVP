@@ -59,15 +59,29 @@ Add `-- --only Wizard_Hat` to build one model, or `-- --check` to only validate 
 
 The pose layer needs no uploads. To make official AnimationIds later, paste `tools/export_poses.luau` into the Command Bar. It writes 33 KeyframeSequences to `ServerStorage.SlothPoses` and uploads nothing; publish the ones you want from the Animation Editor.
 
+## Avatar Joint Upgrade (AJU)
+
+Roblox replaces R15 avatars' `Motor6D` joints with `AnimationConstraint`, `BallSocketConstraint` and `RigidConstraint` for every game on [February 18, 2027](https://devforum.roblox.com/t/action-required-avatar-joint-upgrade-on-february-18/5011479). Both Rojo projects already turn it on.
+
+- **Live sync can't set it.** Roblox blocks plugins from this property, so Rojo's plugin skips it. `rojo build` does write it. In the synced place, set **StarterPlayer → AvatarJointUpgrade** to **Enabled** by hand once and save. `Default` already means on.
+- **After February 18, 2027,** delete `"AvatarJointUpgrade": "Enabled"` from `default.project.json` and `tests.project.json`. Roblox is removing the property, and a later Rojo will refuse to build with it.
+
+Check it with `tools/aju_probe.luau`. Press Play, start a practice match, stay in the client view, paste the file into the Command Bar, then stand, run, swing and roll for 20 seconds.
+
+- [ ] **AJU is on.** Every rig, the practice bot included, reports AnimationConstraints and 0 Motor6Ds.
+- [ ] **Poses show.** With `Workspace.UseFixedSimulation` on, Transform writes only show from `BindToSimulation`, which is what the pose layer uses. "transform" should be near 0, and you should see the free arm and torso move in swings and stances.
+- [ ] **Reach.** Check the "fist" lines for the Hose (both hands) and the Stop Sign first: they have the longest reach and the widest swing. Then check the others. A gap of about 0.3 studs or less should not be noticeable.
+- [ ] **If a fist falls short,** run the probe again with `UNLIMITED = true`. If the gap closes, joint limits are the cause: turn off `LimitsEnabled` on that arm's `BallSocketConstraint`s only, in `Equipment.luau`. If it stays, the pose is the cause: ease its `hand` or `mount` offset in `Config/Poses.luau`.
+- [ ] **Hose while leaning.** Roblox's sources disagree on whether IK is solved before or after the pose layer leans the torso. Only the Hose depends on it, because its mount leans with the chest. If its fists slip off the grips while running or rolling but not standing still, that is why.
+
 ## Check in Studio
 
 None of this could be seen running from the cloud.
 
 - [ ] **Prediction.** Under Server Authority, compare a playtest with `workspace:SetAttribute("PoseLayer", false)` and then `true`. Roblox's guide has each client write joint offsets itself, but does not say whether that can cause corrections on your own character. If you see rubber-banding only with it on, set `enabled = false` in `Config/Poses.luau`.
 - [ ] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
-- [ ] Robot roll: the body levels out behind the left fist, both boots flame backward, and the weapon stays off the floor. The helmet hides the avatar's face, on purpose.
+- [ ] Robot roll: the body levels out with both fists ahead, both boots flame backward, and the weapon stays level and off the floor. The helmet hides the avatar's face, on purpose.
 - [ ] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
-- [ ] R15 avatars with Avatar Joint Upgrade on (arms may be held back by joint limits) and off.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
 - [ ] Particle looks and brightness at 6 PM, 9 PM and 11 PM, on a phone at low quality.
 - [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).

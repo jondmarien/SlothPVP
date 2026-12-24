@@ -77,7 +77,10 @@
       }
     },
     "StarterPlayer": {
-      "$properties": { "LuaCharacterController": "LuaCharacterController" },
+      "$properties": {
+        "LuaCharacterController": "LuaCharacterController",
+        "AvatarJointUpgrade": "Enabled"
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"

@@ -484,7 +484,9 @@ do
 		Attachment = { WorldCFrame = I },
 		Part = { AssemblyLinearVelocity = V3.zero },
 		Motor6D = { Transform = I, C0 = I, C1 = I },
-		IKControl = { Offset = I },
+		AnimationConstraint = { Transform = I },
+		Animator = { EvaluationThrottled = false },
+		IKControl = { Offset = I, Weight = 1, Enabled = true },
 	}
 	New = function(class: string)
 		local made = roblox.Instance.new(class)
@@ -593,8 +595,9 @@ do
 	env.WORLD = world
 	local client = tree("src/client", "Client")
 
-	-- A rig with Motor6D joints, a kit and the attributes the server keeps on it.
-	local function rig(name: string, x: number): any
+	-- A rig with a kit and the attributes the server keeps on it. `upgraded` gives it the Avatar Joint Upgrade's joints
+	-- and an Animator; without it, it is an old Motor6D rig with none.
+	local function rig(name: string, x: number, upgraded: boolean): any
 		local model = fighter(name, S.Tuning.Arena.center + V3.new(x, 3, 0))
 		local root = model.HumanoidRootPart
 		root.Size = V3.new(2, 2, 1)
@@ -612,6 +615,8 @@ do
 				"Head",
 				"LeftUpperArm",
 				"RightUpperArm",
+				"RightLowerArm",
+				"RightHand",
 				"LeftUpperLeg",
 				"LeftFoot",
 				"RightFoot",
@@ -622,9 +627,24 @@ do
 			p.Name, p.Size = limb, V3.new(1, 0.3, 1)
 			p.CFrame, p.Position = root.CFrame, root.Position
 			p.Parent = model
-			local j = New("Motor6D")
-			j.Part0, j.Part1 = root, p
-			j.Parent = p
+			if upgraded then
+				local a0, a1 = New("Attachment"), New("Attachment")
+				a0.CFrame, a1.CFrame = I, I
+				a0.Parent, a1.Parent = root, p
+				-- Both classes share the limb, so the joint has to be picked by class.
+				for _, class in { "BallSocketConstraint", "AnimationConstraint" } do
+					local j = New(class)
+					j.Attachment0, j.Attachment1 = a0, a1
+					j.Parent = p
+				end
+			else
+				local j = New("Motor6D")
+				j.Part0, j.Part1 = root, p
+				j.Parent = p
+			end
+		end
+		if upgraded then
+			New("Animator").Parent = hum
 		end
 		local kit = New("Model")
 		kit.Name = "Kit"
@@ -643,9 +663,9 @@ do
 		model.Parent = world
 		return model
 	end
-	local bot = rig("Practice Bot", 0)
+	local bot = rig("Practice Bot", 0, true)
 	services.Players.GetPlayers = function()
-		return { { Character = rig("Rival", 4) } }
+		return { { Character = rig("Rival", 4, false) } }
 	end
 	local rival = services.Players:GetPlayers()[1].Character
 	services.Players.GetPlayers = function()
@@ -667,8 +687,8 @@ do
 			end
 			run.PreAnimation.fire(1 / 60)
 			for _, limb in bot:GetChildren() do
-				local j = limb:FindFirstChildOfClass("Motor6D")
-				if j then
+				local j = limb:FindFirstChildOfClass("AnimationConstraint")
+				if j and not bot.Humanoid.Animator.EvaluationThrottled then
 					j.Transform = I -- the Animator's fresh pose
 				end
 			end
@@ -706,7 +726,7 @@ do
 			root:SetAttribute("HitAt", clock)
 			WeaponFx.hit(root)
 			frames(0.2, function()
-				local pose = bot.UpperTorso.Motor6D.Transform
+				local pose = bot.UpperTorso.AnimationConstraint.Transform
 				assert(pose.Position.Magnitude < 1 and pose.UpVector.Y > 0.3, "poses stay sane: " .. tostring(pose))
 			end)
 			root:SetAttribute("RollAt", clock)
@@ -754,12 +774,27 @@ do
 			assert(lights == (if robot and not calm then 2 else 0), `{style} rolls with {lights} thruster lights`)
 			if robot then
 				assert(trails == (if calm then 0 else 1), "Reduce Motion drops the Robot's streak")
-				local hips = bot.LowerTorso.Motor6D.Transform
+				local hips = bot.LowerTorso.AnimationConstraint.Transform
 				assert(hips.UpVector.Z < -0.6, "the Robot dives forward: " .. tostring(hips))
+				-- IK has let go, and the arm points dead ahead with the weapon level, however the body leans.
+				local ik = bot.Humanoid.KitIKRight
+				assert(not ik.Enabled and ik.Weight < 0.01, "IK lets go in the dash")
+				local arm = hips * bot.UpperTorso.AnimationConstraint.Transform
+				for _, limb in { "RightUpperArm", "RightLowerArm", "RightHand" } do
+					arm *= bot[limb].AnimationConstraint.Transform
+				end
+				assert(
+					arm.Rotation:FuzzyEq(env.CFrame.Angles(math.pi / 2, 0, 0), 0.05),
+					"level weapon: " .. tostring(arm)
+				)
+			else
+				assert(bot.Humanoid.KitIKRight.Enabled, style .. " keeps its hold")
 			end
 			frames(1)
 			flames, lights, trails = burning()
 			assert(flames == 0 and lights == 0 and trails == 0, style .. " stops with the roll")
+			local ik = bot.Humanoid.KitIKRight
+			assert(ik.Enabled and ik.Weight > 0.99, "IK takes the weapon back after the roll")
 		end
 	end
 	services.GuiService.ReducedMotionEnabled = false
@@ -803,7 +838,7 @@ do
 	root.AssemblyLinearVelocity = V3.zero
 	local lowest = 0
 	frames(0.4, function()
-		lowest = math.min(lowest, bot.LowerTorso.Motor6D.Transform.Position.Y)
+		lowest = math.min(lowest, bot.LowerTorso.AnimationConstraint.Transform.Position.Y)
 	end)
 	assert(lowest < -0.1, "a hard landing dips the hips")
 	-- Mode props, debuffs, the trap door and the lava.
@@ -840,10 +875,27 @@ do
 	obby.Parent = nil
 	frames(2)
 	assert(not world.SlothFx:FindFirstChild("LavaFx"), "and stops with it")
+	-- A throttled Animator leaves last frame's pose in the joints, so nothing may be added to it. A rig with no Animator
+	-- never gets a fresh pose at all, and must not drift either.
+	local waist, old = bot.UpperTorso.AnimationConstraint, rival.UpperTorso.Motor6D
+	frames(0.5)
+	bot.Humanoid.Animator.EvaluationThrottled = true
+	local frozen = waist.Transform
+	root:SetAttribute("SwingAt", clock)
+	frames(0.3)
+	assert(waist.Transform == frozen, "a throttled rig is left alone")
+	bot.Humanoid.Animator.EvaluationThrottled = false
+	frames(0.1)
+	assert(waist.Transform ~= frozen, "and picks up again afterwards")
+	frames(5)
+	assert(old.Transform.UpVector.Y > 0.9, "a rig without an Animator does not drift: " .. tostring(old.Transform))
 	-- Turning the pose layer off lets go of everything, and nothing keeps piling up.
 	world:SetAttribute("PoseLayer", false)
 	frames(0.1)
-	assert(bot.Humanoid.KitIKRight.Offset == I and bot.UpperTorso.Motor6D.Transform == I, "PoseLayer=false is clean")
+	assert(
+		bot.Humanoid.KitIKRight.Offset == I and bot.UpperTorso.AnimationConstraint.Transform == I,
+		"PoseLayer=false is clean"
+	)
 	local resting = effects()
 	for _ = 1, 20 do
 		root:SetAttribute("SwingAt", clock)
@@ -854,4 +906,31 @@ do
 	frames(3)
 	assert(effects() <= resting + 30, `effects are cleaned up: {before}, {rim}, {resting} -> {effects()}`)
 	print(`Client smoke checks passed: 6 styles x 6 weapons, {emitted} particles`)
+end
+
+-- Avatar Joint Upgrade: nothing in the game may lean on the joints it replaces. The one Motor6D made here is the Hose's
+-- mount, which is a mechanical joint, not an avatar's.
+do
+	local made = 0
+	local function audit(path: string)
+		for _, entry in fs.readDir(path) do
+			local file = path .. "/" .. entry
+			if fs.isDir(file) then
+				audit(file)
+			elseif entry:match("%.luau$") then
+				local source = fs.readFile(file):gsub("%-%-[^\n]*", "")
+				assert(not source:find("AccessoryWeld"), file .. " expects legacy accessory welds")
+				assert(not source:find("RigAttachment"), file .. " touches rig attachments, which retargeting owns")
+				for _ in source:gmatch('Instance%.new%("Motor6D"%)') do
+					made += 1
+				end
+				for name in source:gmatch("([%w_]+)%.C[01]%s*=[^=]") do
+					assert(file:match("Equipment") and name == "joint", `{file} writes {name}'s C0 or C1`)
+				end
+			end
+		end
+	end
+	audit("src")
+	assert(made == 1, `only the Hose mount is a Motor6D, found {made}`)
+	print("Avatar Joint Upgrade audit passed")
 end

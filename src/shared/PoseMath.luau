@@ -109,6 +109,12 @@ function PoseMath.stack(into: { [string]: CFrame }, add: { [string]: CFrame }, w
 	end
 end
 
+-- The upper arm's rotation that points a straight arm dead ahead, whatever way the chest is leaning. A weapon in that fist
+-- sits level, because the grip lines up with the character when the arm is raised in front. `turn` swings it from there.
+function PoseMath.ahead(chest: CFrame, turn: CFrame): CFrame
+	return chest.Rotation:Inverse() * turn.Rotation * CFrame.Angles(math.pi / 2, 0, 0)
+end
+
 -- Shoulder and elbow rotations that bring the grip to `target`. Everything is in the shoulder joint's frame with the arm
 -- hanging: `upper` runs from the shoulder joint to the elbow joint and `lower` on to the grip. R15 shoulders sit at the
 -- arm's inner edge, so neither has to point straight down. The elbow bends forward; a target out of reach gets the
