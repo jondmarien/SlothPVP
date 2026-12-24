@@ -151,6 +151,24 @@ def plate(outline, thickness, bevel=0.0):
     return grid(np.array([np.column_stack([q, np.full(len(q), z)]) for q, z in layers]))
 
 
+def sheet(cols, rows, front, thick):
+    """A closed slab whose front surface is front(u, v) -> (x, y, z), u and v in 0-1; the back is `thick` behind."""
+    u, v = np.meshgrid(np.linspace(0, 1, cols), np.linspace(0, 1, rows))
+    f = np.stack(front(u, v), 2)
+    b = f - (0, thick, 0)
+    n = cols * rows
+    at = lambda r, c: r * cols + c
+    faces = []
+    for r in range(rows - 1):
+        for c in range(cols - 1):
+            q = (at(r, c), at(r, c + 1), at(r + 1, c + 1), at(r + 1, c))
+            faces += [q, tuple(n + i for i in q[::-1])]
+    edge = [at(0, c) for c in range(cols)] + [at(r, cols - 1) for r in range(1, rows)]
+    edge += [at(rows - 1, c) for c in range(cols - 2, -1, -1)] + [at(r, 0) for r in range(rows - 2, 0, -1)]
+    faces += [(edge[i], edge[i] + n, edge[(i + 1) % len(edge)] + n, edge[(i + 1) % len(edge)]) for i in range(len(edge))]
+    return np.vstack([f.reshape(-1, 3), b.reshape(-1, 3)]), faces
+
+
 def star(points, outer, inner, turn=math.pi / 2):
     a = turn + np.arange(points * 2) / (points * 2) * TAU
     r = np.where(np.arange(points * 2) % 2 == 0, outer, inner)

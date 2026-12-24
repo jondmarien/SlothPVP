@@ -12,8 +12,8 @@ return table.freeze({
 	},
 	Astronaut_Hat = {
 		model = "Astronaut_Hat",
-		size = Vector3.new(1.79, 2.0848, 1.667),
-		center = Vector3.new(0, -0.4074, 0.0165),
+		size = Vector3.new(1.79, 2.0848, 1.5253),
+		center = Vector3.new(0, -0.4074, 0.0874),
 	},
 	Astronaut_Pack = {
 		model = "Astronaut_Pack",
@@ -22,8 +22,13 @@ return table.freeze({
 	},
 	Caveman_Boot = {
 		model = "Caveman_Boot",
-		size = Vector3.new(1.3459, 0.8289, 1.4179),
-		center = Vector3.new(0, 0.3644, -0.056),
+		size = Vector3.new(1.3459, 0.8289, 1.4129),
+		center = Vector3.new(0, 0.3644, -0.0535),
+	},
+	Caveman_Cape = {
+		model = "Caveman_Cape",
+		size = Vector3.new(2.1215, 2.1111, 1.6951),
+		center = Vector3.new(0, 0.0245, -0.35),
 	},
 	Caveman_Hat = {
 		model = "Caveman_Hat",
@@ -42,38 +47,38 @@ return table.freeze({
 	},
 	Hedgehog_Hat = {
 		model = "Hedgehog_Hat",
-		size = Vector3.new(1.8631, 1.5533, 1.6882),
-		center = Vector3.new(0, -0.2034, 0.2492),
+		size = Vector3.new(1.8631, 1.5533, 1.5789),
+		center = Vector3.new(0, -0.2034, 0.3038),
 	},
 	Hedgehog_Quills = {
 		model = "Hedgehog_Quills",
 		size = Vector3.new(1.5718, 1.8124, 1.0027),
 		center = Vector3.new(0, 0.1562, 0.3426),
 	},
-	Unicycle_Boot = {
-		model = "Unicycle_Boot",
-		size = Vector3.new(1.2451, 0.69, 1.43),
-		center = Vector3.new(0, 0.295, -0.115),
+	Robot_Batteries = {
+		model = "Robot_Batteries",
+		size = Vector3.new(1.5524, 1.7448, 2.0331),
+		center = Vector3.new(0, 0.0524, -0.0982),
 	},
-	Unicycle_Frame = {
-		model = "Unicycle_Frame",
-		size = Vector3.new(0.3713, 1.3503, 0.705),
-		center = Vector3.new(0, 0.6114, 0),
+	Robot_Boot = {
+		model = "Robot_Boot",
+		size = Vector3.new(1.25, 1.105, 2.09),
+		center = Vector3.new(0, 0.5075, -0.075),
 	},
-	Unicycle_Hat = {
-		model = "Unicycle_Hat",
-		size = Vector3.new(1.72, 1.1, 1.569),
-		center = Vector3.new(0, 0.22, -0.0038),
-	},
-	Unicycle_Wheel = {
-		model = "Unicycle_Wheel",
-		size = Vector3.new(0.8984, 1.53, 1.53),
-		center = Vector3.new(0, 0, 0),
+	Robot_Hat = {
+		model = "Robot_Hat",
+		size = Vector3.new(1.8, 1.4285, 1.7474),
+		center = Vector3.new(0, -0.6142, -0.1245),
 	},
 	Wizard_Boot = {
 		model = "Wizard_Boot",
-		size = Vector3.new(1.21, 0.71, 1.6748),
-		center = Vector3.new(0, 0.305, -0.2174),
+		size = Vector3.new(1.21, 0.9213, 1.9868),
+		center = Vector3.new(0, 0.4106, -0.3734),
+	},
+	Wizard_Grimoire = {
+		model = "Wizard_Grimoire",
+		size = Vector3.new(1.4984, 2.0996, 1.7627),
+		center = Vector3.new(-0.0003, -0.125, -0.2334),
 	},
 	Wizard_Hat = { model = "Wizard_Hat", size = Vector3.new(1.81, 1.7829, 1.81), center = Vector3.new(0, 0.5286, 0) },
 	Zombie_Boot = { model = "Zombie_Boot", size = Vector3.new(1.17, 0.7, 1.406), center = Vector3.new(0, 0.3, -0.143) },
@@ -84,8 +89,8 @@ return table.freeze({
 	},
 	Zombie_Hat = {
 		model = "Zombie_Hat",
-		size = Vector3.new(1.6181, 0.965, 1.4518),
-		center = Vector3.new(0.1223, 0.1625, -0.0304),
+		size = Vector3.new(1.4044, 0.8314, 1.4518),
+		center = Vector3.new(0.0155, 0.0957, -0.0304),
 	},
 	Apple_Body = { model = "Apple", size = Vector3.new(2.175, 1.91, 2.1809), center = Vector3.new(0.0234, 0.025, 0) },
 	Apple_BodyArmed = {

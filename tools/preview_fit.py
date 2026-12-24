@@ -29,8 +29,9 @@ GEAR = {
     "Hedgehog": [("Hedgehog_Quills", BACK)],
     "Astronaut": [("Astronaut_Pack", BACK)],
     "Zombie": [("Zombie_Grave", BACK)],
-    "Caveman": [("Caveman_Pauldron", (x * 1.5, 0, 3.95)) for x in (-1, 1)],
-    "Unicycle": [("Unicycle_Wheel", (0, 0.15, 0.77)), ("Unicycle_Frame", (0, 0.15, 0.77))],
+    "Wizard": [("Wizard_Grimoire", BACK)],
+    "Caveman": [("Caveman_Cape", BACK)] + [("Caveman_Pauldron", (x * 1.5, 0, 3.95)) for x in (-1, 1)],
+    "Robot": [("Robot_Batteries", BACK)],
 }
 
 
@@ -57,7 +58,7 @@ def main():
         bake(o, skin, 64, Path(bpy.app.tempdir), ao=0)
         dummy.append(o)
     groups = []
-    for style in ("Unicycle", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman"):
+    for style in ("Robot", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman"):
         worn = load(f"{style}_Hat", HAT)
         for name, at in GEAR.get(style, []):
             worn += load(name, at)

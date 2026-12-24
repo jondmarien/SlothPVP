@@ -14,29 +14,11 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meshkit import Shape, blob, fbm, grid, hexrgb, lathe, ring, run, smooth, tube, zone
+from meshkit import Shape, blob, fbm, grid, hexrgb, lathe, ring, run, sheet, smooth, tube, zone
 
 # Theme.luau stages.Arena and lobby
 GOLD, DRAPE, CLOTH, TABLE, IRON, EMBER = "C9A24A", "6E0A1E", "EFE8DA", "2A1810", "1A1418", "FF6A1F"
 gilt = lambda: zone(GOLD, "8E6A24", rough=0.26, rough2=0.44, metal=1, pattern="hammered", scale=2.5, bump=0.015)
-
-
-def sheet(cols, rows, front, thick):
-    """A closed slab whose front surface is front(u, v) -> (x, y, z), u and v in 0-1; the back is `thick` behind."""
-    u, v = np.meshgrid(np.linspace(0, 1, cols), np.linspace(0, 1, rows))
-    f = np.stack(front(u, v), 2)
-    b = f - (0, thick, 0)
-    n = cols * rows
-    at = lambda r, c: r * cols + c
-    faces = []
-    for r in range(rows - 1):
-        for c in range(cols - 1):
-            q = (at(r, c), at(r, c + 1), at(r + 1, c + 1), at(r + 1, c))
-            faces += [q, tuple(n + i for i in q[::-1])]
-    edge = [at(0, c) for c in range(cols)] + [at(r, cols - 1) for r in range(1, rows)]
-    edge += [at(rows - 1, c) for c in range(cols - 2, -1, -1)] + [at(r, 0) for r in range(rows - 2, 0, -1)]
-    faces += [(edge[i], edge[i] + n, edge[(i + 1) % len(edge)] + n, edge[(i + 1) % len(edge)]) for i in range(len(edge))]
-    return np.vstack([f.reshape(-1, 3), b.reshape(-1, 3)]), faces
 
 
 def table():
