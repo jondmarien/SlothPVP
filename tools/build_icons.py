@@ -643,7 +643,7 @@ def wrath():
     flame((0.0, 0.0, 0.12), 0.56, lean=0.0)
     # Fire climbing up from behind the bottom of the frame.
     for x, s, lean in ((-0.62, 0.52, 0.2), (-0.3, 0.4, -0.15), (0.02, 0.5, 0.15), (0.32, 0.4, -0.1)):
-        flame((x, -0.86 + s * 0.42, 0.06 + 0.12 * (s > 0.45)), s, "Lick", 0.7, lean)
+        flame((x, -0.86 + s * 0.42, 0.15 + 0.05 * (s > 0.45)), s, "Lick", 0.7, lean)
     model("ShockedBolt", None, place((0.78, -0.62, 0.95), 0.36, y=-50, z=-152))
     model("ShockedBolt", None, place((-0.86, 0.86, 0.85), 0.26, y=-38, z=28))
 
