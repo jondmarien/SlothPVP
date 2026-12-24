@@ -2,7 +2,7 @@
 
 Everything here was built and exported in the cloud with Blender 5.3.1. The game runs without any of it: each prop keeps its simple parts until its mesh is imported. Importing uploads the meshes and textures to Roblox, so it needs Jon's approval.
 
-**Status, December 23, 2026:** all 27 Style, mode and stage models are imported, and so are the new chandelier and dinner plate. The two portal frames keep their old materials for now (see [Hero meshes](#hero-meshes)). Follow the steps below only for a new version of a model.
+**Status, December 23, 2026:** all 27 Style, mode and stage models and all four hero meshes are imported. Follow the steps below only for a new version of a model.
 
 | Set | Files | Goes to |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ blender --background --python tools/hero_pbr.py -- --apply E:\path\to\IgnoranceP
 
 The real frames have detail the stand-ins lack, so look at the portal joints and the plate's garland (radius 23 to 29) before keeping them. Keep the old model's anchoring, collision, materials, pivot and neon flames: the import does not carry them.
 
-**Portals, still to decide.** The Ignorance map paints mortar every 2.05 studs, but the real blocks are carved at another height, so the joints show twice. The HUBRIS joints line up better, but its gold veins are much louder than the old marble.
+**Portal joints** are painted only where the mesh is carved: every 1.45 studs from 2.6 on Ignorance, every 1.5 studs from 2.8 on HUBRIS (`courses` in `tools/hero_pbr.py`). Change them if the geometry ever changes.
 
 ## Rebuild the models
 
