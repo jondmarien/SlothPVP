@@ -32,7 +32,7 @@ return table.freeze({
 	Hose = {
 		grip = Vector3.new(0, -0.51, 0.53),
 		turn = forward,
-		at = Vector3.new(0.55, -0.05, -1.35),
+		at = Vector3.new(0.35, 0.45, -0.8), -- no further out: a standard R15 arm only reaches 2 studs
 		hands = { Right = "Hose_Grip", Left = "Hose_ForwardGrip" },
 	},
 } :: { [string]: Hold })

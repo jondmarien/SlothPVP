@@ -39,7 +39,8 @@ local function template(set: Set, name: string): MeshPart?
 	return nil
 end
 
--- A copy of one mesh at its built size: decor only, unanchored and massless, ready to weld.
+-- A copy of one mesh at its built size: decor only, unanchored and massless, ready to weld. It keeps the template's
+-- rotation, which callers must apply: Open Cloud imports face backward, so their .rbxm files store a half turn.
 function Props.mesh(set: Set, name: string): MeshPart?
 	local source = template(set, name)
 	if not source then
@@ -81,7 +82,7 @@ function Props.model(set: Set, name: string): Model?
 			m:Destroy()
 			return nil
 		end
-		p.CFrame = CFrame.new(Manifest[mesh].center)
+		p.CFrame = CFrame.new(Manifest[mesh].center) * p.CFrame.Rotation
 		p.Parent = m
 		if base then
 			Props.weld(base, p)
@@ -99,8 +100,13 @@ function Props.model(set: Set, name: string): Model?
 	return m
 end
 
--- Moves a model built here (or any model whose PrimaryPart carries it) by its root part alone.
+-- Moves a model built here (or any model whose PrimaryPart carries it) by its root part alone. Welds only carry the rest
+-- in the workspace, so a model that is not there yet moves whole.
 function Props.move(m: Model, cf: CFrame)
+	if not m:IsDescendantOf(workspace) then
+		m:PivotTo(cf)
+		return
+	end
 	local base = m.PrimaryPart :: BasePart
 	base.CFrame = cf * base.PivotOffset:Inverse()
 end

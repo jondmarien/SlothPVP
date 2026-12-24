@@ -33,11 +33,13 @@ type Rig = {
 	written: { [string]: CFrame },
 	aim: CFrame, -- where the upper arm of a fist IK has let go of points
 	loose: number, -- 0-1, how far IK has let go of it
+	hush: number, -- 0-1, how far a Style's roll pose has replaced the stance and the walk cycle
 	kit: Instance?,
 	hold: IKControl?,
 	mount: Motor6D?,
 	mountBase: CFrame,
 	mountOffset: CFrame,
+	grips: { [IKControl]: CFrame }, -- each fist's goal on a two-hander, in the mounted part's space
 	right: boolean, -- IK owns this arm
 	left: boolean,
 	lean: Spring,
@@ -91,6 +93,14 @@ local function scan(model: Model, hum: Humanoid, rig: Rig)
 	rig.right, rig.left = right ~= nil, left ~= nil
 	-- With two hands on it the weapon moves by its mount, and both fists follow.
 	rig.hold = if rig.mount then nil else right :: IKControl?
+	table.clear(rig.grips)
+	local held = rig.mount and rig.mount.Part1
+	for _, ik in { right, left } do
+		local target = held and ik:IsA("IKControl") and ik.Target
+		if held and target and target:IsA("Attachment") then
+			rig.grips[ik] = held.CFrame:ToObjectSpace(target.WorldCFrame)
+		end
+	end
 end
 
 local function create(): Rig
@@ -105,11 +115,13 @@ local function create(): Rig
 		written = {},
 		aim = CFrame.identity,
 		loose = 0,
+		hush = 0,
 		kit = nil,
 		hold = nil,
 		mount = nil,
 		mountBase = CFrame.identity,
 		mountOffset = CFrame.identity,
+		grips = {},
 		right = false,
 		left = false,
 		lean = spring(),
@@ -125,6 +137,7 @@ end
 
 local RIGHT_ARM = { "RightUpperArm", "RightLowerArm", "RightHand" }
 local LEFT_ARM = { "LeftUpperArm", "LeftLowerArm", "LeftHand" }
+local TORSO: { [string]: boolean } = { LowerTorso = true, UpperTorso = true }
 local function clear(joints: { [string]: CFrame }, limbs: { string })
 	for _, limb in limbs do
 		joints[limb] = nil :: any
@@ -146,11 +159,15 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 
 	-- Style stance, breathing on its own rhythm.
 	local stance = P.stances[s.style]
+	local dive = settle(rig.tuck, if rolling then 1 else 0, 7, 1, dt)
+	local dash = stance and stance.roll
+	rig.hush = if dash then math.clamp(dive, 0, 1) else 0
 	if stance then
-		PoseMath.stack(joints, stance.idle, 1 - run)
-		PoseMath.stack(joints, stance.run, run)
+		local rest = 1 - rig.hush
+		PoseMath.stack(joints, stance.idle, (1 - run) * rest)
+		PoseMath.stack(joints, stance.run, run * rest)
 		local beat = 0.5 + 0.5 * math.sin(now * stance.bobHz * 2 * math.pi)
-		PoseMath.stack(joints, stance.bob, beat)
+		PoseMath.stack(joints, stance.bob, beat * rest)
 	end
 
 	-- Lean into the run and bank into turns, split between hips and waist.
@@ -171,8 +188,6 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	PoseMath.stack(joints, B.crouch, math.max(dip, 0))
 
 	-- Roll: a tuck, or the Style's own pose. The Hose dips less: both fists stay on it, so IK has to keep hold.
-	local dive = settle(rig.tuck, if rolling then 1 else 0, 7, 1, dt)
-	local dash = stance and stance.roll
 	if dash and rig.mount then
 		dive *= 0.45
 	end
@@ -245,6 +260,12 @@ local function pose(s: FighterState.State, rig: Rig, now: number, dt: number)
 	end
 	if rig.mount then
 		-- The Hose rides on the root, but the arms reach from the chest: carry it along so the fists stay on their grips.
+		-- IK runs before the offsets lean the chest, and that lean then carries the arms too. So the fists aim for where the
+		-- grips would be without it; aiming at the leaned weapon would lean them twice.
+		local shown, upright = rig.mountBase * rig.mountOffset, mount * rig.mountBase
+		for ik, grip in rig.grips do
+			ik.Offset = (shown * grip):Inverse() * upright * grip
+		end
 		rig.mountOffset = rig.mountBase:Inverse() * carry * mount * rig.mountBase
 	end
 end
@@ -276,10 +297,14 @@ Run.PreAnimation:Connect(function(dt)
 			rig.offsets = {}
 			rig.mountOffset = CFrame.identity
 			rig.loose = 0
+			rig.hush = 0
 			if rig.hold then
 				rig.hold.Offset = CFrame.identity
 				rig.hold.Weight = 1
 				rig.hold.Enabled = true
+			end
+			for ik in rig.grips do
+				ik.Offset = CFrame.identity
 			end
 		end
 	end
@@ -307,7 +332,9 @@ Run:BindToSimulation(function()
 			local joint = rig.joints[limb]
 			if joint then
 				local under = beneath(rig, limb, joint)
-				write(rig, limb, joint, under, offset * under)
+				-- IK has already placed both fists of a two-hander against this torso, so that one keeps its animation.
+				local hush = if rig.mount and TORSO[limb] then 0 else rig.hush
+				write(rig, limb, joint, under, offset * under:Lerp(CFrame.identity, hush))
 			end
 		end
 		if rig.loose > 0 then

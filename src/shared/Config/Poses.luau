@@ -175,8 +175,11 @@ local stances: { [string]: Stance } = {
 			UpperTorso = r(-8, 0, 0),
 			Head = r(52, 0, 0),
 			LeftUpperArm = r(160, 0, 0),
+			LeftLowerArm = r(6, 0, 0), -- these three only need naming, so the walk beneath them fades out
 			LeftUpperLeg = r(-6, 0, 0),
 			RightUpperLeg = r(-6, 0, 0),
+			LeftLowerLeg = r(-4, 0, 0),
+			RightLowerLeg = r(-4, 0, 0),
 			LeftFoot = r(-22, 0, 0),
 			RightFoot = r(-22, 0, 0),
 		},

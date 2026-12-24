@@ -153,6 +153,18 @@ local function count(stage: any, name: string): number
 	end
 	return n
 end
+env.WORLD = env.Instance.new("Folder")
+-- Welds do nothing here, as in the engine outside the workspace: only a whole-model move brings every part along.
+roblox.implementMethod("Model", "PivotTo", function(model: any, cf: any)
+	local base = model.PrimaryPart
+	local by = if base then cf * (base.CFrame * base.PivotOffset):Inverse() else cf
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CFrame = by * p.CFrame
+			p.Position = p.CFrame.Position
+		end
+	end
+end)
 -- Stand-in imports: right names, deliberately at twice the built size to exercise the scale fix.
 local function import(set: string, prefix: string)
 	local folder = storage[set] or New("Folder")
@@ -162,6 +174,7 @@ local function import(set: string, prefix: string)
 			local p = New("MeshPart")
 			p.Name = mesh
 			p.Size = entryData.size * 2
+			p.CFrame = env.CFrame.Angles(0, math.pi, 0)
 			p.Parent = folder
 		end
 	end
@@ -177,6 +190,8 @@ local function greed()
 	mode:Tick(clock)
 	local apple = stage:FindFirstChild("Apple")
 	assert(apple and apple:HasTag("VfxApple") and apple:GetAttribute("Armed") == false, "an apple drops unarmed")
+	local leaf = apple.Apple_Leaf.CFrame.Position - apple.Apple_Body.CFrame.Position
+	assert(leaf.Magnitude < 3, "the leaf drops with its apple")
 	local gilded = apple:FindFirstChild("Apple_BodyArmed")
 	assert(not gilded or (gilded.Transparency == 1 and apple.Apple_Body.Transparency == 0), "falls in its red skin")
 	local high = apple.PrimaryPart.CFrame.Position.Y
@@ -317,14 +332,6 @@ do
 		end,
 	}
 	New = env.Instance.new
-	roblox.implementMethod("Model", "PivotTo", function(model: any, cf: any)
-		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.CFrame = cf * p.CFrame
-				p.Position = p.CFrame.Position
-			end
-		end
-	end)
 	roblox.implementMethod("Model", "GetBoundingBox", function()
 		return I, V3.new(18, 20, 5)
 	end)
@@ -411,6 +418,7 @@ do
 					storage[set] = storage[set] or New("Folder")
 					local p = New("MeshPart")
 					p.Name, p.Size, p.PivotOffset = mesh, entryData.size, I
+					p.CFrame = env.CFrame.Angles(0, math.pi, 0)
 					p.Parent = storage[set]
 				end
 			end
@@ -433,6 +441,7 @@ do
 					local hat = kit:FindFirstChild(style .. "_Hat")
 					local low, high = span(hat)
 					assert(low < 5.2 and high > 5.2, style .. " hat wraps the top of the head")
+					assert(hat.CFrame.LookVector.Z > 0.99, style .. " hat keeps the turn its import needs")
 					local boots = 0
 					for _, p in kit:GetChildren() do
 						if p.Name == style .. "_Boot" then

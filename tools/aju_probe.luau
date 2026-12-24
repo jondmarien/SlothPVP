@@ -91,10 +91,12 @@ local connection = Run.PostSimulation:Connect(function()
 		for _, ik in hum:GetChildren() do
 			if ik:IsA("IKControl") and ik.Enabled and ik.Weight > 0.99 then
 				local grip = ik.EndEffector
-				if grip and grip:IsA("Attachment") then
+				local target = ik.Target
+				if grip and grip:IsA("Attachment") and target and target:IsA("Attachment") then
 					local key =
 						`fist {root:GetAttribute("Style")} {root:GetAttribute("Weapon")} {ik.Name:sub(6)} {state}`
-					note(key, grip.WorldCFrame, ik:GetRawFinalTarget())
+					-- Not GetRawFinalTarget(): that is the goal of the hand part, not of the grip attachment on it.
+					note(key, grip.WorldCFrame, target.WorldCFrame * ik.Offset)
 				end
 			end
 		end

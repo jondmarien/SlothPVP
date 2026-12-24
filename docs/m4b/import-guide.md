@@ -1,6 +1,8 @@
 # Importing the M4B models
 
-Everything here was built and exported in the cloud with Blender 5.3.1. The game runs without any of it: each prop keeps its simple parts until its mesh is imported. Importing uploads the meshes and textures to Roblox, so it is Jon's step.
+Everything here was built and exported in the cloud with Blender 5.3.1. The game runs without any of it: each prop keeps its simple parts until its mesh is imported. Importing uploads the meshes and textures to Roblox, so it needs Jon's approval.
+
+**Status, December 23, 2026:** all 27 Style, mode and stage models are imported, and so are the new chandelier and dinner plate. The two portal frames keep their old materials for now (see [Hero meshes](#hero-meshes)). Follow the steps below only for a new version of a model.
 
 | Set | Files | Goes to |
 | --- | --- | --- |
@@ -25,7 +27,9 @@ Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](
 
 Pivot and scale do not need fixing. The game places every mesh from `src/shared/Config/MeshManifest.luau`. If a mesh comes in rotated, the game warns in Output, names it, and keeps the simple parts.
 
-**Check the facing.** Hats and boots should face the way the avatar faces. A mesh turned exactly 180° has the same size, so the warning cannot catch it. If they are backwards, change the import's forward direction and import again.
+**Check the facing.** Hats and boots should face the way the avatar faces. A mesh turned exactly 180° has the same size, so the warning cannot catch it. If they are backwards, turn every MeshPart in the model half a turn about the model's origin before you save the `.rbxm`: the game keeps whatever rotation is stored there. Models uploaded through Open Cloud always need this, and the files here already have it.
+
+**A grey mesh right after an upload** is usually Studio's cache from before Roblox finished processing the image. Restart Studio before you upload anything again.
 
 ## Hero meshes
 
@@ -41,7 +45,9 @@ blender --background --python tools/hero_pbr.py -- --apply E:\path\to\IgnoranceP
 - It stops if a size does not match the locked mesh, and it never moves a vertex.
 - The result is `assets/source/hero/<file>.fbx`. Import it, then save the model over its `.rbxm` in `assets/models/HeroMeshes/`.
 
-The real frames have detail the stand-ins lack, so look at the portal joints and the plate's garland (radius 23 to 29) before keeping them.
+The real frames have detail the stand-ins lack, so look at the portal joints and the plate's garland (radius 23 to 29) before keeping them. Keep the old model's anchoring, collision, materials, pivot and neon flames: the import does not carry them.
+
+**Portals, still to decide.** The Ignorance map paints mortar every 2.05 studs, but the real blocks are carved at another height, so the joints show twice. The HUBRIS joints line up better, but its gold veins are much louder than the old marble.
 
 ## Rebuild the models
 
@@ -68,21 +74,21 @@ Roblox replaces R15 avatars' `Motor6D` joints with `AnimationConstraint`, `BallS
 
 Check it with `tools/aju_probe.luau`. Press Play, start a practice match, stay in the client view, paste the file into the Command Bar, then stand, run, swing and roll for 20 seconds.
 
-- [ ] **AJU is on.** Every rig, the practice bot included, reports AnimationConstraints and 0 Motor6Ds.
-- [ ] **Poses show.** With `Workspace.UseFixedSimulation` on, Transform writes only show from `BindToSimulation`, which is what the pose layer uses. "transform" should be near 0, and you should see the free arm and torso move in swings and stances.
+- [x] **AJU is on.** Every rig, the practice bot included, reports AnimationConstraints and 0 Motor6Ds.
+- [x] **Poses show.** With `Workspace.UseFixedSimulation` on, Transform writes only show from `BindToSimulation`, which is what the pose layer uses. "transform" should be near 0, and you should see the free arm and torso move in swings and stances.
 - [ ] **Reach.** Check the "fist" lines for the Hose (both hands) and the Stop Sign first: they have the longest reach and the widest swing. Then check the others. A gap of about 0.3 studs or less should not be noticeable.
 - [ ] **If a fist falls short,** run the probe again with `UNLIMITED = true`. If the gap closes, joint limits are the cause: turn off `LimitsEnabled` on that arm's `BallSocketConstraint`s only, in `Equipment.luau`. If it stays, the pose is the cause: ease its `hand` or `mount` offset in `Config/Poses.luau`.
-- [ ] **Hose while leaning.** Roblox's sources disagree on whether IK is solved before or after the pose layer leans the torso. Only the Hose depends on it, because its mount leans with the chest. If its fists slip off the grips while running or rolling but not standing still, that is why.
+- [x] **Hose while leaning.** IK is solved before the pose layer leans the torso, so `PoseController` aims both fists at where the grips would be without the lean.
 
 ## Check in Studio
 
-None of this could be seen running from the cloud.
+Checked in Studio on December 23, 2026, on one Windows PC. Boxes still open were not checked.
 
-- [ ] **Prediction.** Under Server Authority, compare a playtest with `workspace:SetAttribute("PoseLayer", false)` and then `true`. Roblox's guide has each client write joint offsets itself, but does not say whether that can cause corrections on your own character. If you see rubber-banding only with it on, set `enabled = false` in `Config/Poses.luau`.
+- [x] **Prediction.** (111 ms simulated ping: the same corrections with it on and off.) Under Server Authority, compare a playtest with `workspace:SetAttribute("PoseLayer", false)` and then `true`. Roblox's guide has each client write joint offsets itself, but does not say whether that can cause corrections on your own character. If you see rubber-banding only with it on, set `enabled = false` in `Config/Poses.luau`.
 - [ ] Weapon swings: every fist stays on its weapon, and the Hose stays in both hands through its kick.
-- [ ] Robot roll: the body levels out with both fists ahead, both boots flame backward, and the weapon stays level and off the floor. The helmet hides the avatar's face, on purpose.
-- [ ] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
+- [x] Robot roll: the body levels out with both fists ahead, both boots flame backward, and the weapon stays level and off the floor. The helmet hides the avatar's face, on purpose.
+- [x] New back items: the grimoire, batteries and cape against bulky torsos, and the cape while running.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
-- [ ] Particle looks and brightness at 6 PM, 9 PM and 11 PM, on a phone at low quality.
+- [x] Particle looks and brightness at 6 PM, 9 PM and 11 PM, and on a simulated phone at low quality. (Only the Robot dash and Stop Sign swing; not on a real phone.)
 - [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).
 - [ ] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.

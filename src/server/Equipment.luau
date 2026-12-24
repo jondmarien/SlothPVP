@@ -27,7 +27,7 @@ local function wear(character: Model, kit: Model, item: typeof(Wear.Wizard[1])):
 	end
 	local entry = Manifest[item.mesh]
 	mesh.Size = entry.size * k
-	mesh.CFrame = limb.CFrame * at * CFrame.new(entry.center * k)
+	mesh.CFrame = limb.CFrame * at * CFrame.new(entry.center * k) * mesh.CFrame.Rotation
 	mesh.Parent = kit
 	Props.weld(limb, mesh)
 	return true
@@ -218,6 +218,16 @@ local function equip(character: Model, style: string, weapon: string)
 		ik.EndEffector = grip
 		ik.Target = target
 		ik.Parent = humanoid
+	end
+	-- Avatar joint limits stop the fists short of a two-hander's grips, so arms holding one go without them.
+	for _, side in { "Right", "Left" } do
+		for _, limb in { "UpperArm", "LowerArm", "Hand" } do
+			local part = character:FindFirstChild(side .. limb)
+			local socket = part and part:FindFirstChildWhichIsA("BallSocketConstraint")
+			if socket then
+				socket.LimitsEnabled = not twoHanded
+			end
+		end
 	end
 	if twoHanded then
 		for side, gripName in hold.hands :: { [string]: string } do

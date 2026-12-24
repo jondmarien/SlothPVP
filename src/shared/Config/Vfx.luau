@@ -564,6 +564,7 @@ local styles: { [string]: StyleFx } = {
 			spread = 7,
 			light = 1,
 			lit = 0,
+			locked = true, -- or the dash outruns its own flame
 		},
 		trail = C.robot.lens,
 		clear = 0.7,
