@@ -21,4 +21,5 @@ return table.freeze({
 	Sloth = require(root:WaitForChild("Sloth") :: ModuleScript),
 	MatchRules = require(root:WaitForChild("MatchRules") :: ModuleScript),
 	PoseMath = require(root:WaitForChild("PoseMath") :: ModuleScript),
+	MeshFit = require(root:WaitForChild("MeshFit") :: ModuleScript),
 })

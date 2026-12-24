@@ -145,6 +145,20 @@ return function(Modules: any): string
 		close(mid.Magnitude, r, r * 0.02, id .. " arc radius")
 	end
 
+	-- The round clock: under half the screen's height on every phone, still readable, and never off the side.
+	for _, size in
+		{ { 667, 317 }, { 812, 317 }, { 932, 372 }, { 390, 786 }, { 1024, 710 }, { 1920, 1022 }, { 3840, 2102 } }
+	do
+		local w, h = size[1], size[2]
+		local l = S.Clock.layout(w, h)
+		check(l.height < h * 0.47 and l.height > 140, `the clock is {l.height} px tall on {w} x {h}`)
+		check(-l.clockX + 0.23 * l.height < w / 2, `the clock fits on {w} x {h}`)
+		check(l.titleX + l.titleWidth < w / 2, `the title fits on {w} x {h}`)
+		check(l.clockX + 0.23 * l.height < l.titleX, "the title clears the clock")
+	end
+	for _, name in S.Clock.parts do
+		check(S.MeshManifest[name] and S.MeshManifest[name].model == S.Clock.model, name .. " is in the manifest")
+	end
 	-- Style meshes: a hat and two boots each, all in the manifest, hats inside Roblox's Normal-scale limit.
 	for id in S.Styles do
 		local hats, boots, backs = 0, 0, 0

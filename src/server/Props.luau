@@ -4,22 +4,14 @@
 -- pivot or scale still lands where it was modelled. Everything here returns nil while a mesh has not been imported, and
 -- each caller keeps its simple parts as the fallback.
 local Storage = game:GetService("ServerStorage")
-local Manifest = require(game.ReplicatedStorage.SlothModules).Config.MeshManifest
+local Modules = require(game.ReplicatedStorage.SlothModules)
+local Manifest, fits = Modules.Config.MeshManifest, Modules.MeshFit
 
 local Props = {}
 export type Set = "StyleMeshes" | "ModeMeshes" | "StageMeshes"
 
 local found: { [string]: MeshPart } = {}
 local warned: { [string]: boolean } = {}
--- An import scaled evenly is corrected; one turned or squashed is not the mesh we modelled.
-local function matches(actual: Vector3, built: Vector3): boolean
-	local ratio = actual / built
-	local low, high = math.min(ratio.X, ratio.Y, ratio.Z), math.max(ratio.X, ratio.Y, ratio.Z)
-	-- Very thin parts can lose a little to rounding, so compare against the largest side as well.
-	local slack = math.max(built.X, built.Y, built.Z) * 0.02 * high
-	local off = actual - built * (low + high) / 2
-	return high / low < 1.05 or math.max(math.abs(off.X), math.abs(off.Y), math.abs(off.Z)) <= slack
-end
 local function template(set: Set, name: string): MeshPart?
 	if found[name] then
 		return found[name]
@@ -27,7 +19,7 @@ local function template(set: Set, name: string): MeshPart?
 	local folder = Storage:FindFirstChild(set)
 	for _, d in if folder then folder:GetDescendants() else {} do
 		if d:IsA("MeshPart") and d.Name == name then
-			if matches(d.Size, Manifest[name].size) then
+			if fits(d.Size, Manifest[name].size) then
 				found[name] = d
 				return d
 			elseif not warned[name] then

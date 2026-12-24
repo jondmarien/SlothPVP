@@ -14,6 +14,7 @@ local Shared = {
 	MeshManifest = require(script.Config.MeshManifest),
 	Poses = require(script.Config.Poses),
 	Vfx = require(script.Config.Vfx),
+	Clock = require(script.Config.Clock),
 }
 
 return Shared

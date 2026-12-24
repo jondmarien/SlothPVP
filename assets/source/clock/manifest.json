@@ -1,0 +1,77 @@
+{
+ "Clock_Case": {
+  "model": "GrandfatherClock",
+  "tris": 13792,
+  "shells": 49,
+  "size": [
+   3.2938,
+   7.3,
+   1.94
+  ],
+  "center": [
+   0.0,
+   -0.96,
+   0.0
+  ]
+ },
+ "Clock_Dial": {
+  "model": "GrandfatherClock",
+  "tris": 768,
+  "shells": 2,
+  "size": [
+   2.12,
+   3.0894,
+   0.075
+  ],
+  "center": [
+   0.0,
+   0.4847,
+   -0.6325
+  ]
+ },
+ "Clock_HourHand": {
+  "model": "GrandfatherClock",
+  "tris": 820,
+  "shells": 5,
+  "size": [
+   0.36,
+   0.785,
+   0.07
+  ],
+  "center": [
+   0.0,
+   0.2075,
+   -0.715
+  ]
+ },
+ "Clock_MinuteHand": {
+  "model": "GrandfatherClock",
+  "tris": 820,
+  "shells": 5,
+  "size": [
+   0.24,
+   1.169,
+   0.07
+  ],
+  "center": [
+   0.0,
+   0.3355,
+   -0.765
+  ]
+ },
+ "Clock_Pendulum": {
+  "model": "GrandfatherClock",
+  "tris": 2036,
+  "shells": 5,
+  "size": [
+   0.57,
+   1.39,
+   0.1297
+  ],
+  "center": [
+   0.0,
+   -2.075,
+   -0.2149
+  ]
+ }
+}

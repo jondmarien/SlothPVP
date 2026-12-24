@@ -166,4 +166,29 @@ return table.freeze({
 		size = Vector3.new(2.1599, 2.4585, 2.3607),
 		center = Vector3.new(0, 0.0292, -1.0609),
 	},
+	Clock_Case = {
+		model = "GrandfatherClock",
+		size = Vector3.new(3.2938, 7.3, 1.94),
+		center = Vector3.new(0, -0.96, 0),
+	},
+	Clock_Dial = {
+		model = "GrandfatherClock",
+		size = Vector3.new(2.12, 3.0894, 0.075),
+		center = Vector3.new(0, 0.4847, -0.6325),
+	},
+	Clock_HourHand = {
+		model = "GrandfatherClock",
+		size = Vector3.new(0.36, 0.785, 0.07),
+		center = Vector3.new(0, 0.2075, -0.715),
+	},
+	Clock_MinuteHand = {
+		model = "GrandfatherClock",
+		size = Vector3.new(0.24, 1.169, 0.07),
+		center = Vector3.new(0, 0.3355, -0.765),
+	},
+	Clock_Pendulum = {
+		model = "GrandfatherClock",
+		size = Vector3.new(0.57, 1.39, 0.1297),
+		center = Vector3.new(0, -2.075, -0.2149),
+	},
 } :: { [string]: Entry })

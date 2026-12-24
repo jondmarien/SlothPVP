@@ -5,6 +5,7 @@
     "$className": "DataModel",
     "ReplicatedStorage": {
       "SlothModules": { "$path": "src/SlothModules.luau" },
+      "ClockMeshes": { "$path": "assets/models/ClockMeshes" },
       "Shared": {
         "$path": "src/shared"
       },

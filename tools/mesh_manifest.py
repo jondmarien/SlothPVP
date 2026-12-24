@@ -24,7 +24,7 @@ def main():
     vec = lambda v: "Vector3.new(" + ", ".join(f"{x:g}" for x in v) + ")"
     out = HEAD
     count = 0
-    for name in ("styles", "modes", "props"):
+    for name in ("styles", "modes", "props", "clock"):
         data = json.loads((ROOT / "assets/source" / name / "manifest.json").read_text(encoding="utf-8"))
         for mesh, m in sorted(data.items()):
             line = f'\t{mesh} = {{ model = "{m["model"]}", size = {vec(m["size"])}, center = {vec(m["center"])} }},'

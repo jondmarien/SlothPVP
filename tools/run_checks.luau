@@ -109,6 +109,7 @@ local Modules = {
 	Config = load(shared),
 	PoseMath = load(shared.children.PoseMath),
 	MatchRules = load(shared.children.MatchRules),
+	MeshFit = load(shared.children.MeshFit),
 }
 -- `require(game.ReplicatedStorage.SlothModules)` resolves to the table above.
 local entry = { path = "SlothModules" }
@@ -406,6 +407,7 @@ do
 				local set = if S.Styles[mesh:match("^%a+")]
 					then "StyleMeshes"
 					elseif mesh:match("^Apple") or mesh:match("Bolt_") then "ModeMeshes"
+					elseif mesh:match("^Clock_") then "ClockMeshes"
 					else "StageMeshes"
 				if set ~= "ModeMeshes" then
 					storage[set] = storage[set] or New("Folder")
@@ -906,6 +908,92 @@ do
 	frames(3)
 	assert(effects() <= resting + 30, `effects are cleaned up: {before}, {rim}, {resting} -> {effects()}`)
 	print(`Client smoke checks passed: 6 styles x 6 weapons, {emitted} particles`)
+
+	-- The round clock, projected back onto a phone's screen. No meshes yet: it has to say so, and leave no trace.
+	local folder: any = nil
+	services.ReplicatedStorage = {
+		FindFirstChild = function()
+			return folder
+		end,
+		WaitForChild = function() end,
+	}
+	services.ContentProvider = {}
+	services.TweenService = {
+		GetValue = function(_, alpha: number)
+			return alpha
+		end,
+	}
+	env.task.spawn = function(fn)
+		fn()
+	end
+	local view = env.Vector2.new(812, 375)
+	local cam =
+		{ CFrame = env.CFrame.new(5, 9, 2) * env.CFrame.Angles(-0.3, 1.1, 0), FieldOfView = 70, ViewportSize = view }
+	local inner = env.workspace
+	env.workspace = setmetatable({}, {
+		__index = function(_, key)
+			return if key == "CurrentCamera" then cam else inner[key]
+		end,
+	})
+	local bound: any = nil
+	run.BindToRenderStep = function(_, _, _, fn)
+		bound = fn
+	end
+	run.UnbindFromRenderStep = function()
+		bound = nil
+	end
+	local Clock = load(client.children.Clock)
+	local screen = { AbsoluteSize = env.Vector2.new(812, 317) }
+	local gold = S.Theme.gold
+	assert(
+		Clock.show(screen, 270, gold, 1.5) == false and not world:FindFirstChild("GrandfatherClock"),
+		"no meshes yet"
+	)
+	folder = New("Folder")
+	for _, name in S.Clock.parts do
+		local p = New("MeshPart")
+		p.Name, p.Size = name, S.MeshManifest[name].size * 2 -- an import at double size is put right
+		p.Parent = folder
+	end
+	local function pixel(at: any): any
+		local p = cam.CFrame:PointToObjectSpace(at)
+		local k = view.Y / 2 / math.tan(math.rad(cam.FieldOfView) / 2) / -p.Z
+		return env.Vector2.new(view.X / 2 + p.X * k, view.Y / 2 - p.Y * k)
+	end
+	assert(Clock.show(screen, 270, gold, 1.5), "the clock shows once imported")
+	local clockModel = world.GrandfatherClock
+	clock += 1.2
+	bound()
+	local l = S.Clock.layout(812, 317)
+	local case = clockModel.Clock_Case
+	local top = pixel((case.CFrame * env.CFrame.new(0, case.Size.Y / 2, 0)).Position)
+	local foot = pixel((case.CFrame * env.CFrame.new(0, -case.Size.Y / 2, 0)).Position)
+	assert(math.abs(foot.Y - top.Y - l.height) < 4, `{foot.Y - top.Y} px tall, not {l.height}`)
+	assert(math.abs((foot.Y + top.Y) / 2 - (58 + 317 / 2)) < 4, "level with the title")
+	assert(math.abs((foot.X + top.X) / 2 - (406 + l.clockX)) < 6, "left of the title")
+	-- Nine o'clock: the hour hand points left, the minute hand up, and both turn about the middle of the dial.
+	local face, shrink = clockModel.Clock_Dial, case.Size.Y / S.Clock.height
+	local dial = pixel((face.CFrame * env.CFrame.new(-S.MeshManifest.Clock_Dial.center * shrink)).Position)
+	local hourAt, minuteAt =
+		pixel(clockModel.Clock_HourHand.CFrame.Position), pixel(clockModel.Clock_MinuteHand.CFrame.Position)
+	assert(hourAt.X < dial.X - 2 and math.abs(hourAt.Y - dial.Y) < 1, `nine o'clock: {hourAt} from {dial}`)
+	assert(minuteAt.Y < dial.Y - 4 and math.abs(minuteAt.X - dial.X) < 2.5, `on the hour: {minuteAt} from {dial}`)
+	assert(clockModel.Clock_Case.CFrame.LookVector:Dot(cam.CFrame.LookVector) < -0.85, "it faces the camera")
+	-- A second round starting early replaces it, and it cleans up after itself.
+	Clock.show(screen, 300, gold, 1.5)
+	local count = 0
+	for _, child in world:GetChildren() do
+		count += if child.Name == "GrandfatherClock" then 1 else 0
+	end
+	assert(count == 1 and bound, "one clock at a time")
+	clock += 2
+	for k = #later, 1, -1 do
+		if clock >= later[k].at then
+			table.remove(later, k).fn()
+		end
+	end
+	assert(not world:FindFirstChild("GrandfatherClock") and not bound, "the clock clears itself away")
+	print("Round clock checks passed")
 end
 
 -- Avatar Joint Upgrade: nothing in the game may lean on the joints it replaces. The one Motor6D made here is the Hose's

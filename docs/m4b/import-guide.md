@@ -7,9 +7,10 @@ Everything here was built and exported in the cloud with Blender 5.3.1. The game
 | Style hats, back items, boots | `assets/source/styles/*.fbx` (19) | `assets/models/StyleMeshes/` |
 | Greed apple, Wrath bolts | `assets/source/modes/*.fbx` (4) | `assets/models/ModeMeshes/` |
 | ARENA and lobby dressing (optional) | `assets/source/props/*.fbx` (4) | `assets/models/StageMeshes/` |
+| Round clock | `assets/source/clock/GrandfatherClock.fbx` (1) | `assets/models/ClockMeshes/` |
 | Hero mesh PBR maps | `assets/source/hero/textures/` | see [Hero meshes](#hero-meshes) |
 
-Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](models/style-boots.jpg), [worn](models/style-fit.jpg), [modes](models/modes.jpg), [Wrath bolts](models/wrath-bolts.jpg), [lightning spin](models/lightning-spin.gif), [Robot dash](models/robot-dash.jpg), [large props](models/props-large.jpg), [small props](models/props-small.jpg), [hero maps on stand-in shapes](models/hero-pbr-standins.jpg).
+Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](models/style-boots.jpg), [worn](models/style-fit.jpg), [modes](models/modes.jpg), [Wrath bolts](models/wrath-bolts.jpg), [lightning spin](models/lightning-spin.gif), [Robot dash](models/robot-dash.jpg), [round clock](models/clock.jpg), [large props](models/props-large.jpg), [small props](models/props-small.jpg), [hero maps on stand-in shapes](models/hero-pbr-standins.jpg).
 
 ## Import a set
 
@@ -19,7 +20,7 @@ Previews: [hats](models/style-hats.jpg), [gear](models/style-gear.jpg), [boots](
 4. In Explorer, check each model:
    - Keep the **MeshPart names** exactly as imported (`Wizard_Hat`, `Apple_BodyArmed`, …). The game finds meshes by name.
    - Each MeshPart should have a **SurfaceAppearance** with Color, Normal, Roughness and Metalness set. The FBX files embed all four. If one is missing, add a SurfaceAppearance and set the maps from the `textures` folder next to the FBX (`<Mesh>_Color.png` and so on).
-   - For the meshes with an `_Emissive.png` (armed apple, Shocked bolt, Astronaut hat and pack, Robot hat and boot, Wizard grimoire, sconce embers), also set the SurfaceAppearance's emissive mask. Start **EmissiveStrength** at 1 and tune it against the bloom.
+   - For the meshes with an `_Emissive.png` (armed apple, Shocked bolt, Astronaut hat and pack, Robot hat and boot, Wizard grimoire, sconce embers, clock case, dial and pendulum), also set the SurfaceAppearance's emissive mask. Start **EmissiveStrength** at 1 and tune it against the bloom.
 5. Right-click each model, **Save to File**, `.rbxm`, into the matching folder in `assets/models/`. One file per model matches the other folders; a single file holding the whole set also works.
 6. Commit the `.rbxm` files, let Rojo sync, and press Play.
 
@@ -49,6 +50,7 @@ The real frames have detail the stand-ins lack, so look at the portal joints and
 blender --background --python tools/build_styles.py
 blender --background --python tools/build_modes.py
 blender --background --python tools/build_props.py
+blender --background --python tools/build_clock.py
 blender --background --python tools/preview_fit.py
 python -I tools/mesh_manifest.py
 ```
@@ -85,4 +87,5 @@ None of this could be seen running from the cloud.
 - [ ] Hats on avatars with big hair or other hats, and boots on slim (Rthro) feet.
 - [ ] Particle looks and brightness at 6 PM, 9 PM and 11 PM, on a phone at low quality.
 - [ ] Apple: red while falling, gold once it can be picked up. Bolts fly nose first, and the lightning spins smoothly (speed: `shockSpin` in `Config/Tuning.luau`).
+- [ ] Round clock: the first round shows it with its textures, the hands stop on the hour, and the pendulum stays inside its window. Check it on a phone in the device emulator, and at 11 PM. Its size is `share` in `Config/Clock.luau`.
 - [ ] Trap door warning and burst, OBBY embers, and the sconces' position on the portal pillars.

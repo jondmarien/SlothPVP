@@ -191,7 +191,8 @@ Francis’s tone: a serious, sinister world against cute, innocent fighters and 
 | Style hats, back items and boots | Six sets modelled with PBR maps ([worn preview](docs/m4b/models/style-fit.jpg)); simple parts until they are imported | Draft, waiting for import |
 | Greed apple and Wrath bolts | Modelled: crimson apple that turns gold when it can be picked up; oil drop, glue bottle and lightning bolt. Simple parts until imported | Draft, waiting for import |
 | VFX and animation | Weapon arcs at true reach, hit flashes, Style trails, debuff auras, trap door and lava effects, and procedural poses for swings and movement | Draft, needs a Studio pass |
-| ROYALE, grandfather-clock art | Unchanged | Open |
+| Grandfather clock | A horned longcase clock with a blood-moon eye ([preview](docs/m4b/models/clock.jpg)), shown in front of the camera at the start of each round. A flat clock is drawn until it is imported | Draft, waiting for import |
+| ROYALE | Unchanged | Open |
 
 Set dressing never affects play: decorative parts have collision, queries and touches turned off, and reskinned collidable parts keep their original physical properties.
 
@@ -230,7 +231,7 @@ The first checked list is `docs/art-direction/asset-list-m4a.md`, covering the l
 
 **Updating a mesh.** Rojo only copies the `.rbxm` files in `assets/models/` into Studio; it never writes Studio changes back. After a Reimport or any mesh or material edit in Studio, export the updated model back over its file in `assets/models/HeroMeshes` or `assets/models/WeaponMeshes` and commit it. Otherwise the next sync puts the old mesh back.
 
-Open items stay open: ROYALE and the grandfather-clock art. The Style meshes, mode props, VFX and poses are drafts until Jon has imported and seen them in Studio.
+ROYALE is still open. The Style meshes, mode props, round clock, VFX and poses are drafts until Jon has imported and seen them in Studio.
 
 ## Roadmap
 
