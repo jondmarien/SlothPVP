@@ -66,4 +66,15 @@ return table.freeze({
 	games = table.freeze(games),
 	-- Base games in a fixed order, so random picks and pick menus are deterministic for a given seed.
 	bases = table.freeze({ "Greed", "Lust", "Wrath" } :: { BaseId }),
+	-- assets/icons/<name>.png as uploaded. Sloth breaks ties, so it has icons but no game.
+	icons = table.freeze({
+		Greed = "rbxassetid://99266674695273",
+		Lust = "rbxassetid://80505095558038",
+		Wrath = "rbxassetid://78684235616133",
+		Gluttony = "rbxassetid://104547962084348",
+		Envy = "rbxassetid://88644308707173",
+		Pride = "rbxassetid://77437680105222",
+		Sloth = "rbxassetid://121538965429860",
+		SlothMidnight = "rbxassetid://89507121520092",
+	} :: { [string]: string }),
 })

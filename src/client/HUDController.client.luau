@@ -62,6 +62,11 @@ local function label(
 	l.TextTruncate = Enum.TextTruncate.AtEnd
 	return l
 end
+local function icon(parent: Instance, name: string, x: number, y: number, size: number)
+	local i = Instance.new("ImageLabel")
+	layout(i, name, parent, x, y, size, size, nil)
+	return i
+end
 local function button(
 	parent: Instance,
 	name: string,
@@ -102,6 +107,7 @@ local left = label(header, "", 10, 32, 150, 36, 19, C.mint)
 local right = label(header, "", 294, 32, 150, 36, 19, C.coral)
 local timer = label(header, "", 161, 29, 132, 42, 31, C.cream)
 local count = label(header, "", 30, 63, 394, 19, 12, C.cream)
+local badge = icon(header, "ModeIcon", -24, 13, 60)
 local hint = label(header, "Hold a pad to play", 10, 32, 434, 44, 22, C.cream)
 local status = panel("Message", 0, 0, 338, 42, C.coral)
 pin(status, 0.5, 0, 0, 100)
@@ -141,7 +147,7 @@ local function refresh()
 		.. S.Weapons[selectedWeapon].description
 end
 local groups = {
-	{ "Unicycle", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
+	{ "Robot", "Hedgehog", "Astronaut", "Wizard", "Zombie", "Caveman" },
 	{ "StopSign", "FeatherDuster", "Scissors", "Cymbals", "BoxFan", "Hose" },
 }
 for col, ids in groups do
@@ -300,7 +306,7 @@ local function hex(color: Color3): string
 	return "#" .. color:ToHex()
 end
 
--- Loser-picks screen: one button per legal game (label + color swatch), a timer bar, the pick highlighted.
+-- Loser-picks screen: one button per legal game (label + icon), a timer bar, the pick highlighted.
 local pickPanel = panel("Pick", 0, 0, 520, 268, C.ink)
 fit(pickPanel)
 pickPanel.Visible = false
@@ -327,7 +333,7 @@ for i = 1, 3 do
 	pad.PaddingLeft = UDim.new(0, 56)
 	pad.PaddingRight = UDim.new(0, 8)
 	pad.Parent = b
-	panel("Swatch", -46, 11, 34, 34, C.gold, b)
+	icon(b, "Icon", -52, 5, 46)
 	b.Visible = false
 	b.Activated:Connect(function()
 		local id = pickIds[i]
@@ -358,6 +364,7 @@ local outcomeLabel = label(resultPanel, "", 12, 10, 456, 44, 32, C.gold)
 local reasonLabel = label(resultPanel, "", 12, 56, 456, 26, 15, C.cream)
 local tallyLabel = label(resultPanel, "", 12, 86, 456, 28, 18, C.cream)
 label(resultPanel, "LEAST EFFORT", 12, 122, 170, 26, 13, C.lilac)
+icon(resultPanel, "SlothIcon", 6, 112, 40).Image = S.Modes.icons.Sloth
 label(resultPanel, "YOU", 190, 122, 130, 26, 13, C.mint)
 local themHeading = label(resultPanel, "RIVAL", 330, 122, 138, 26, 13, C.coral)
 local statRows: { { name: string, key: string, you: TextLabel, them: TextLabel } } = {}
@@ -424,6 +431,11 @@ local function render(s: Snapshot)
 			T.Match.rounds,
 			hour
 		)
+	badge.Image = if lobby
+		then ""
+		elseif s.phase == "Result" then (if s.sloth then S.Modes.icons.SlothMidnight else "")
+		elseif def then S.Modes.icons[def.id]
+		else ""
 	left.Text = if lobby then "" else "YOU   " .. tostring(s.score)
 	right.Text = if lobby then "" else tostring(s.rival) .. "   " .. tostring(s.opponent)
 	count.Text = if lobby then "" else string.format("ROUND WINS     %d   /   %d", s.wins or 0, s.losses or 0)
@@ -433,10 +445,10 @@ local function render(s: Snapshot)
 		lastCut = 0
 	elseif s.phase == "Intro" and lastCut ~= s.round then
 		lastCut = s.round
-		present.cutscene(screen, s.round, Rules.titleCard(s.round))
+		present.cutscene(screen, s.round, Rules.titleCard(s.round), badge.Image)
 	elseif s.phase == "Result" and s.sloth and lastCut <= T.Match.rounds then
 		lastCut = T.Match.rounds + 1
-		present.cutscene(screen, lastCut, Rules.titleCard(lastCut))
+		present.cutscene(screen, lastCut, Rules.titleCard(lastCut), badge.Image)
 	end
 
 	-- Pick screen.
@@ -454,8 +466,8 @@ local function render(s: Snapshot)
 		if base then
 			local g = S.Modes.games[Rules.resolve(base :: any, s.round + 1)]
 			b.Text = string.format("%s    /    %s\n%s", g.displayName, string.upper(g.stage), g.description)
-			local swatch = b:FindFirstChild("Swatch") :: Frame
-			swatch.BackgroundColor3 = (C.games :: any)[g.id]
+			local image = b:FindFirstChild("Icon") :: ImageLabel
+			image.Image = S.Modes.icons[g.id]
 		end
 	end
 	refreshPicks()

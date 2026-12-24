@@ -1,0 +1,152 @@
+{
+ "Apple_Body": {
+  "model": "Apple",
+  "tris": 2000,
+  "shells": 1,
+  "size": [
+   2.175,
+   1.91,
+   2.1809
+  ],
+  "center": [
+   0.0234,
+   0.025,
+   0.0
+  ]
+ },
+ "Apple_BodyArmed": {
+  "model": "Apple",
+  "tris": 2000,
+  "shells": 1,
+  "size": [
+   2.175,
+   1.91,
+   2.1809
+  ],
+  "center": [
+   0.0234,
+   0.025,
+   0.0
+  ]
+ },
+ "Apple_Stem": {
+  "model": "Apple",
+  "tris": 80,
+  "shells": 1,
+  "size": [
+   0.2907,
+   0.7562,
+   0.1849
+  ],
+  "center": [
+   0.0741,
+   0.9555,
+   -0.0175
+  ]
+ },
+ "Apple_Leaf": {
+  "model": "Apple",
+  "tris": 176,
+  "shells": 1,
+  "size": [
+   0.8518,
+   0.4338,
+   0.4775
+  ],
+  "center": [
+   0.5237,
+   1.2282,
+   0.0
+  ]
+ },
+ "OilBolt_Body": {
+  "model": "OilBolt",
+  "tris": 576,
+  "shells": 1,
+  "size": [
+   1.6436,
+   1.6374,
+   2.7
+  ],
+  "center": [
+   -0.0178,
+   -0.0216,
+   0.324
+  ]
+ },
+ "OilBolt_Drips": {
+  "model": "OilBolt",
+  "tris": 840,
+  "shells": 5,
+  "size": [
+   1.3205,
+   1.135,
+   1.1823
+  ],
+  "center": [
+   0.0347,
+   -0.0325,
+   1.1093
+  ]
+ },
+ "GlueBolt_Bottle": {
+  "model": "GlueBolt",
+  "tris": 800,
+  "shells": 1,
+  "size": [
+   1.68,
+   1.1307,
+   2.1
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.45
+  ]
+ },
+ "GlueBolt_Cap": {
+  "model": "GlueBolt",
+  "tris": 928,
+  "shells": 2,
+  "size": [
+   0.963,
+   0.963,
+   1.2
+  ],
+  "center": [
+   0.0,
+   0.0,
+   -1.1
+  ]
+ },
+ "GlueBolt_Goo": {
+  "model": "GlueBolt",
+  "tris": 1348,
+  "shells": 5,
+  "size": [
+   0.9104,
+   1.1977,
+   0.5977
+  ],
+  "center": [
+   -0.0131,
+   -0.3139,
+   -1.7361
+  ]
+ },
+ "ShockedBolt_Core": {
+  "model": "ShockedBolt",
+  "tris": 172,
+  "shells": 1,
+  "size": [
+   1.3302,
+   1.4951,
+   3.95
+  ],
+  "center": [
+   0.0103,
+   -0.0077,
+   -0.275
+  ]
+ }
+}

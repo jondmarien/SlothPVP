@@ -5,13 +5,41 @@
 -- `pride` turns on PRIDE: whoever leads by Tuning.Pride.leadMargin or more cannot sprint.
 -- Bolts are server-owned anchored parts checked by distance each tick, never .Touched.
 local Types = require(script.Parent.ModeInterface)
+local Props = require(script.Parent.Parent.Props)
 local Modules = require(game.ReplicatedStorage.SlothModules)
 local S, Rules, Sim = Modules.Config, Modules.MatchRules, Modules.Simulation
 local W, A = S.Tuning.Wrath, S.Tuning.Arena
 local rng = Random.new()
 local KINDS = { "Oil", "Glue", "Shocked" }
 local SECONDS = { Oil = W.oilSeconds, Glue = W.glueSeconds, Shocked = W.shockSeconds }
-type Bolt = { part: Part, pos: Vector3, vel: Vector3, kind: string }
+type Bolt = { model: Model, pos: Vector3, vel: Vector3, kind: string, roll: number }
+
+-- The bolt mesh, nose toward -Z, or a neon ball until it is imported. Clients find it by tag for their effects.
+local function make(kind: string): Model
+	local name = kind .. "Bolt"
+	local model = Props.model("ModeMeshes", name)
+	if not model then
+		local m = Instance.new("Model")
+		local p = Instance.new("Part")
+		p.Name = "Ball"
+		p.Shape = Enum.PartType.Ball
+		p.Size = Vector3.one * W.projectileSize
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Material = Enum.Material.Neon
+		p.Color = S.Theme.status[kind]
+		p.Parent = m
+		m.PrimaryPart = p
+		model = m
+	end
+	local bolt = model :: Model
+	bolt.Name = name
+	bolt:SetAttribute("Kind", kind)
+	bolt:AddTag("VfxBolt")
+	return bolt
+end
 
 local Wrath = {}
 function Wrath.new(id: string?, pride: boolean?): Types.Mode
@@ -29,19 +57,11 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 		local turn = rng:NextNumber() * math.pi * 2
 		local aim = A.center + Vector3.new(math.cos(turn), 0, math.sin(turn)) * spread + up
 		local kind = KINDS[rng:NextInteger(1, #KINDS)]
-		local p = Instance.new("Part")
-		p.Name = kind .. "Bolt"
-		p.Shape = Enum.PartType.Ball
-		p.Size = Vector3.one * W.projectileSize
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.Material = Enum.Material.Neon
-		p.Color = S.Theme.status[kind]
-		p.Position = start
-		p.Parent = context.stage.model
-		table.insert(bolts, { part = p, pos = start, vel = (aim - start).Unit * W.projectileSpeed, kind = kind })
+		local vel = (aim - start).Unit * W.projectileSpeed
+		local model = make(kind)
+		Props.move(model, CFrame.lookAt(start, start + vel))
+		model.Parent = context.stage.model
+		table.insert(bolts, { model = model, pos = start, vel = vel, kind = kind, roll = 0 })
 	end
 	local function other(f: Types.Fighter): Types.Fighter
 		return if context.fighters[1] == f then context.fighters[2] else context.fighters[1]
@@ -67,7 +87,11 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 			for i = #bolts, 1, -1 do
 				local bolt = bolts[i]
 				bolt.pos += bolt.vel * dt
-				bolt.part.Position = bolt.pos
+				if bolt.kind == "Shocked" then
+					-- Spins round its flight line. Hits only use `pos`, so this never changes one.
+					bolt.roll = (bolt.roll + dt * W.shockSpin * 2 * math.pi) % (2 * math.pi)
+				end
+				Props.move(bolt.model, CFrame.lookAt(bolt.pos, bolt.pos + bolt.vel) * CFrame.Angles(0, 0, bolt.roll))
 				local spent = Vector3.new(bolt.pos.X - A.center.X, 0, bolt.pos.Z - A.center.Z).Magnitude
 					> W.projectileSpawnRadius + 1
 				for _, f in context.fighters do
@@ -82,7 +106,7 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 					end
 				end
 				if spent then
-					bolt.part:Destroy()
+					bolt.model:Destroy()
 					table.remove(bolts, i)
 				end
 			end
@@ -130,7 +154,7 @@ function Wrath.new(id: string?, pride: boolean?): Types.Mode
 		end,
 		End = function()
 			for _, bolt in bolts do
-				bolt.part:Destroy()
+				bolt.model:Destroy()
 			end
 			table.clear(bolts)
 			for _, f in context.fighters do

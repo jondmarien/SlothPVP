@@ -1,0 +1,287 @@
+{
+ "Robot_Hat": {
+  "model": "Robot_Hat",
+  "tris": 3008,
+  "shells": 22,
+  "size": [
+   1.8,
+   1.4285,
+   1.7474
+  ],
+  "center": [
+   0.0,
+   -0.6142,
+   -0.1245
+  ]
+ },
+ "Hedgehog_Hat": {
+  "model": "Hedgehog_Hat",
+  "tris": 2760,
+  "shells": 30,
+  "size": [
+   1.8631,
+   1.5533,
+   1.5789
+  ],
+  "center": [
+   0.0,
+   -0.2034,
+   0.3038
+  ]
+ },
+ "Astronaut_Hat": {
+  "model": "Astronaut_Hat",
+  "tris": 2892,
+  "shells": 7,
+  "size": [
+   1.79,
+   2.0848,
+   1.5253
+  ],
+  "center": [
+   0.0,
+   -0.4074,
+   0.0874
+  ]
+ },
+ "Wizard_Hat": {
+  "model": "Wizard_Hat",
+  "tris": 2896,
+  "shells": 13,
+  "size": [
+   1.81,
+   1.7829,
+   1.81
+  ],
+  "center": [
+   0.0,
+   0.5286,
+   0.0
+  ]
+ },
+ "Zombie_Hat": {
+  "model": "Zombie_Hat",
+  "tris": 1644,
+  "shells": 7,
+  "size": [
+   1.4044,
+   0.8314,
+   1.4518
+  ],
+  "center": [
+   0.0155,
+   0.0957,
+   -0.0304
+  ]
+ },
+ "Caveman_Hat": {
+  "model": "Caveman_Hat",
+  "tris": 2256,
+  "shells": 22,
+  "size": [
+   1.6774,
+   1.5732,
+   1.5424
+  ],
+  "center": [
+   0.0,
+   0.3934,
+   0.0
+  ]
+ },
+ "Robot_Batteries": {
+  "model": "Robot_Batteries",
+  "tris": 1708,
+  "shells": 9,
+  "size": [
+   1.5524,
+   1.7448,
+   2.0331
+  ],
+  "center": [
+   0.0,
+   0.0524,
+   -0.0982
+  ]
+ },
+ "Hedgehog_Quills": {
+  "model": "Hedgehog_Quills",
+  "tris": 1424,
+  "shells": 15,
+  "size": [
+   1.5718,
+   1.8124,
+   1.0027
+  ],
+  "center": [
+   0.0,
+   0.1562,
+   0.3426
+  ]
+ },
+ "Astronaut_Pack": {
+  "model": "Astronaut_Pack",
+  "tris": 3488,
+  "shells": 16,
+  "size": [
+   2.16,
+   1.8042,
+   0.7977
+  ],
+  "center": [
+   0.0,
+   0.0621,
+   0.4294
+  ]
+ },
+ "Wizard_Grimoire": {
+  "model": "Wizard_Grimoire",
+  "tris": 2624,
+  "shells": 20,
+  "size": [
+   1.4984,
+   2.0996,
+   1.7627
+  ],
+  "center": [
+   -0.0003,
+   -0.125,
+   -0.2334
+  ]
+ },
+ "Zombie_Grave": {
+  "model": "Zombie_Grave",
+  "tris": 1392,
+  "shells": 10,
+  "size": [
+   1.2435,
+   1.7997,
+   0.6081
+  ],
+  "center": [
+   -0.0082,
+   -0.0701,
+   0.1751
+  ]
+ },
+ "Caveman_Cape": {
+  "model": "Caveman_Cape",
+  "tris": 3900,
+  "shells": 7,
+  "size": [
+   2.1215,
+   2.1111,
+   1.6951
+  ],
+  "center": [
+   0.0,
+   0.0245,
+   -0.35
+  ]
+ },
+ "Caveman_Pauldron": {
+  "model": "Caveman_Pauldron",
+  "tris": 1480,
+  "shells": 17,
+  "size": [
+   1.528,
+   1.2585,
+   1.4621
+  ],
+  "center": [
+   0.0,
+   0.1107,
+   0.0
+  ]
+ },
+ "Robot_Boot": {
+  "model": "Robot_Boot",
+  "tris": 3208,
+  "shells": 34,
+  "size": [
+   1.25,
+   1.105,
+   2.09
+  ],
+  "center": [
+   0.0,
+   0.5075,
+   -0.075
+  ]
+ },
+ "Hedgehog_Boot": {
+  "model": "Hedgehog_Boot",
+  "tris": 1248,
+  "shells": 5,
+  "size": [
+   1.25,
+   0.65,
+   1.48
+  ],
+  "center": [
+   0.0,
+   0.275,
+   -0.1
+  ]
+ },
+ "Astronaut_Boot": {
+  "model": "Astronaut_Boot",
+  "tris": 2056,
+  "shells": 11,
+  "size": [
+   1.25,
+   0.82,
+   1.39
+  ],
+  "center": [
+   0.0,
+   0.31,
+   -0.085
+  ]
+ },
+ "Wizard_Boot": {
+  "model": "Wizard_Boot",
+  "tris": 1892,
+  "shells": 8,
+  "size": [
+   1.21,
+   0.9213,
+   1.9868
+  ],
+  "center": [
+   0.0,
+   0.4106,
+   -0.3734
+  ]
+ },
+ "Zombie_Boot": {
+  "model": "Zombie_Boot",
+  "tris": 1860,
+  "shells": 15,
+  "size": [
+   1.17,
+   0.7,
+   1.406
+  ],
+  "center": [
+   0.0,
+   0.3,
+   -0.143
+  ]
+ },
+ "Caveman_Boot": {
+  "model": "Caveman_Boot",
+  "tris": 2504,
+  "shells": 23,
+  "size": [
+   1.3459,
+   0.8289,
+   1.4129
+  ],
+  "center": [
+   0.0,
+   0.3644,
+   -0.0535
+  ]
+ }
+}

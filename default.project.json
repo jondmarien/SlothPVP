@@ -5,6 +5,7 @@
     "$className": "DataModel",
     "ReplicatedStorage": {
       "SlothModules": { "$path": "src/SlothModules.luau" },
+      "ClockMeshes": { "$path": "assets/models/ClockMeshes" },
       "Shared": {
         "$path": "src/shared"
       },
@@ -65,10 +66,22 @@
       },
       "WeaponMeshes": {
         "$path": "assets/models/WeaponMeshes"
+      },
+      "StyleMeshes": {
+        "$path": "assets/models/StyleMeshes"
+      },
+      "ModeMeshes": {
+        "$path": "assets/models/ModeMeshes"
+      },
+      "StageMeshes": {
+        "$path": "assets/models/StageMeshes"
       }
     },
     "StarterPlayer": {
-      "$properties": { "LuaCharacterController": "LuaCharacterController" },
+      "$properties": {
+        "LuaCharacterController": "LuaCharacterController",
+        "AvatarJointUpgrade": "Enabled"
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"

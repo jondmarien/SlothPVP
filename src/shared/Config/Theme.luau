@@ -73,12 +73,20 @@ return table.freeze({
 		serifBold = Font.new(family .. "Merriweather.json", Enum.FontWeight.Bold),
 	}),
 	styles = table.freeze({
-		Unicycle = rgb(255, 135, 82),
+		Robot = rgb(140, 156, 180),
 		Hedgehog = rgb(67, 159, 255),
 		Astronaut = rgb(225, 244, 255),
 		Wizard = rgb(182, 121, 255),
 		Zombie = rgb(156, 235, 99),
 		Caveman = rgb(235, 170, 103),
+	}),
+	-- Robot's accents. The lenses and flame are bright enough to read at every hour; the cyan is bluer than mint, which
+	-- stays reserved for protection. tools/build_styles.py paints the meshes with the same colours.
+	robot = table.freeze({
+		bezel = hex("343945"),
+		lens = hex("5CD6FF"),
+		flame = hex("FFA63D"),
+		core = hex("D9F6FF"),
 	}),
 	titleCards = titleCards,
 	midnightAura = midnightAura,
@@ -150,15 +158,6 @@ return table.freeze({
 			crumble = rgb(255, 86, 95),
 			tint = rgb(255, 214, 196),
 		}),
-	}),
-	-- One color per game on the pick screen (always shown with its label).
-	games = table.freeze({
-		Greed = rgb(255, 195, 76),
-		Gluttony = rgb(255, 151, 43),
-		Lust = rgb(255, 120, 190),
-		Envy = rgb(156, 235, 99),
-		Wrath = rgb(255, 86, 95),
-		Pride = rgb(180, 148, 255),
 	}),
 	-- Status chips and world highlights.
 	status = table.freeze({
